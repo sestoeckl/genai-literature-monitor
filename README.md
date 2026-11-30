@@ -1,6 +1,6 @@
 # GenAI Literature Monitor
 
-A standalone Google Apps Script adaptation of Research Lit Digest. It searches Semantic Scholar and PsyArXiv for research on generative AI, mental health, and development. It deduplicates and scores papers, writes results to a Google Sheet, and sends daily and weekly digests. Optional Anthropic enrichment extracts structured fields from abstracts.
+A standalone Research Literature Digest. It searches Semantic Scholar and PsyArXiv for research on generative AI, mental health, and development. It deduplicates and scores papers, writes results to a Google Sheet, and sends daily and weekly digests. Optional Anthropic enrichment extracts structured fields from abstracts.
 
 ## Set up an independent instance
 
@@ -24,7 +24,3 @@ Tracked authors, favorite authors, and recommendation seeds start empty. You can
 ## Tests
 
 Run `node --test monitor.test.cjs` with Node.js 18 or later. Tests use synthetic data and mocked Apps Script services. They cover isolation, worksheet initialization, scheduling, access checks, deduplication, and parsing. To validate Google authorization and live API access, follow the manual setup steps using your new project and test inbox.
-
-## Provenance
-
-The source monitor was documented in August 2026. The GitHub repository was originally created on June 13, 2025, for an earlier project and later repurposed for this monitor. GitHub commit timestamps record when this sanitized adaptation was added.
