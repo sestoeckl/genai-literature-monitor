@@ -641,11 +641,32 @@ function normalizeTitle(title) {
   return (title||"").toLowerCase().replace(/[^a-z0-9]/g,"").substring(0,80);
 }
 
+function sheetLiteral_(value) {
+  return typeof value === "string" && /^\s*[=+@-]/.test(value) ? "'" + value : value;
+}
+
+function sheetRows_(rows) {
+  return rows.map(row => row.map(sheetLiteral_));
+}
+
+function escapeHtml_(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function externalLink_(value) {
+  const url = String(value ?? "").trim();
+  const authority = /^https?:\/\/([^/?#]+)/i.exec(url)?.[1];
+  if (!authority || /[\s\x00-\x1f\x7f\\<>"']/.test(url)) return "";
+  return /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]+)?$/i.test(authority) ? url : "";
+}
+
 function appendPapersToSheet(sheet, papers) {
   const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd");
   const rows = papers.map(p => {
     const authors = Array.isArray(p.authors) ? p.authors.map(a=>a.name||a).filter(Boolean).join("; ") : (p.authors||"");
-    const doi = p.externalIds?.DOI ? `https://doi.org/${p.externalIds.DOI}` : (p.externalIds?.ArXiv ? `https://arxiv.org/abs/${p.externalIds.ArXiv}` : "");
+    const doi = externalLink_(p.externalIds?.DOI ? `https://doi.org/${p.externalIds.DOI}` : (p.externalIds?.ArXiv ? `https://arxiv.org/abs/${p.externalIds.ArXiv}` : ""));
     return [
       today, p.relevanceTag, p.relevanceScore,
       p.title||"", authors, p.year||"", p.venue||"",
@@ -654,12 +675,12 @@ function appendPapersToSheet(sheet, papers) {
       p._methods     || "",
       p._measures    || "",
       p._keyFindings || "",
-      p.citationCount||0, p.openAccessPdf?.url||"", doi,
+      p.citationCount||0, externalLink_(p.openAccessPdf?.url), doi,
       p.source||"", p.searchQuery||"", p.paperId||"",
       dashMergeTags_(dashClassify_(((p.title||"")+" "+(p.abstract||"")+" "+(p.venue||""))), p._forceTags).join(", ")
     ];
   });
-  if (rows.length > 0) sheet.getRange(sheet.getLastRow()+1, 1, rows.length, COLUMNS.length).setValues(rows);
+  if (rows.length > 0) sheet.getRange(sheet.getLastRow()+1, 1, rows.length, COLUMNS.length).setValues(sheetRows_(rows));
   sortSheetByDateDesc_(sheet);
 }
 
@@ -707,11 +728,13 @@ function rateToken_(pid){
 }
 
 function buildOpenLinks_(p, doi, pdfUrl){
+  doi = externalLink_(doi);
+  pdfUrl = externalLink_(pdfUrl);
   var scholar = 'https://scholar.google.com/scholar?q=' + encodeURIComponent(p.title || '');
   var parts = [];
-  if (doi)    parts.push('<a href="' + doi + '" style="color:#1a0dab;text-decoration:none;">DOI / URL</a>');
-  if (pdfUrl) parts.push('<a href="' + pdfUrl + '" style="color:#0b7030;text-decoration:none;">Open Access PDF</a>');
-  parts.push('<a href="' + scholar + '" style="color:#3949ab;text-decoration:none;">Google Scholar</a>');
+  if (doi)    parts.push('<a href="' + escapeHtml_(doi) + '" style="color:#1a0dab;text-decoration:none;">DOI / URL</a>');
+  if (pdfUrl) parts.push('<a href="' + escapeHtml_(pdfUrl) + '" style="color:#0b7030;text-decoration:none;">Open Access PDF</a>');
+  parts.push('<a href="' + escapeHtml_(scholar) + '" style="color:#3949ab;text-decoration:none;">Google Scholar</a>');
   return '<div style="margin-top:10px;font-size:12px;color:#888;">Open:&nbsp; ' + parts.join(' &nbsp;&middot;&nbsp; ') + '</div>';
 }
 
@@ -723,7 +746,7 @@ function buildRatingLinks_(p){
   var t = rateToken_(pid);
   function lnk(kind, label, color){
     var url = base + '?action=rate&kind=' + kind + '&pid=' + encodeURIComponent(pid) + '&t=' + t;
-    return '<a href="' + url + '" style="color:' + color + ';text-decoration:none;">' + label + '</a>';
+    return '<a href="' + escapeHtml_(url) + '" style="color:' + color + ';text-decoration:none;">' + label + '</a>';
   }
   var opts = [
     lnk('high','High relevance','#2d6a2d'),
@@ -740,11 +763,11 @@ function buildResourceLinks_(sheetUrl){
   var dash = '';
   try { dash = webAppUrl_(); } catch (e) {}
   var parts = [];
-  if (dash)     parts.push('<a href="' + dash + '" style="color:#1a0dab;">Open the dashboard</a>');
-  if (sheetUrl) parts.push('<a href="' + sheetUrl + '" style="color:#1a0dab;">Open the Google Sheet</a>');
+  if (externalLink_(dash))     parts.push('<a href="' + escapeHtml_(dash) + '" style="color:#1a0dab;">Open the dashboard</a>');
+  if (externalLink_(sheetUrl)) parts.push('<a href="' + escapeHtml_(sheetUrl) + '" style="color:#1a0dab;">Open the Google Sheet</a>');
   var pdfUrl = '';
   try { pdfUrl = getPdfFolder_().getUrl(); } catch (e) {}
-  if (pdfUrl)   parts.push('<a href="' + pdfUrl + '" style="color:#1a0dab;">Open the PDF folder</a>');
+  if (externalLink_(pdfUrl))   parts.push('<a href="' + escapeHtml_(pdfUrl) + '" style="color:#1a0dab;">Open the PDF folder</a>');
   return parts.join(' &nbsp;·&nbsp; ');
 }
 
@@ -771,7 +794,7 @@ function handleRateAction_(e){
     var url = base + '?action=rate&kind=' + encodeURIComponent(kind) + '&pid=' + encodeURIComponent(pid) + '&t=' + t + '&confirm=1';
     return page('Confirm rating',
       '<p style="font-size:15px;">Mark this paper as <b>' + k.label + '</b>?</p>'
-      + '<p><a href="' + url + '" style="display:inline-block;margin-top:10px;padding:9px 18px;background:#2d6a2d;color:#fff;border-radius:6px;text-decoration:none;">Confirm: ' + k.label + '</a></p>'
+      + '<p><a href="' + escapeHtml_(url) + '" style="display:inline-block;margin-top:10px;padding:9px 18px;background:#2d6a2d;color:#fff;border-radius:6px;text-decoration:none;">Confirm: ' + k.label + '</a></p>'
       + '<p style="font-size:12px;color:#888;margin-top:14px;">If you did not mean to click this, just close this tab. Nothing has changed.</p>');
   }
   var res;
@@ -785,11 +808,11 @@ function buildPaperCard(p, showExtracted) {
   const authorArr   = typeof p.authors === "string" ? p.authors.split(";").map(s=>s.trim()) : (p.authors||[]).map(a=>a.name||a);
   const authors     = authorArr.filter(Boolean).join(", ");
   const moreAuthors = "";
-  const doi         = p.externalIds?.DOI ? `https://doi.org/${p.externalIds.DOI}` : (p.externalIds?.ArXiv ? `https://arxiv.org/abs/${p.externalIds.ArXiv}` : p.doi||null);
+  const doi = externalLink_(p.externalIds?.DOI ? `https://doi.org/${p.externalIds.DOI}` : (p.externalIds?.ArXiv ? `https://arxiv.org/abs/${p.externalIds.ArXiv}` : p.doi||null));
   const pdfUrl      = p.openAccessPdf?.url || p.pdfUrl || null;
   const recency     = getRecencyLabel(p.publicationDate);
   const sourceLabel = p.source && p.source !== "S2 Keyword"
-    ? `<span style="background:#e8eaf6;color:#3949ab;font-size:11px;padding:1px 5px;border-radius:8px;margin-left:6px;">${p.source}</span>` : "";
+    ? `<span style="background:#e8eaf6;color:#3949ab;font-size:11px;padding:1px 5px;border-radius:8px;margin-left:6px;">${escapeHtml_(p.source)}</span>` : "";
 
   const pop  = p._population  || p.population  || "";
   const meth = p._methods     || p.methods      || "";
@@ -799,19 +822,19 @@ function buildPaperCard(p, showExtracted) {
 
   const extractedBlock = hasExtracted ? `
     <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;line-height:1.5;">
-      ${pop  ? `<tr><td style="color:#555;font-weight:bold;width:108px;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Population</td><td style="color:#222;">${pop}</td></tr>` : ""}
-      ${meth ? `<tr><td style="color:#555;font-weight:bold;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Methods</td><td style="color:#222;">${meth}</td></tr>` : ""}
-      ${meas ? `<tr><td style="color:#555;font-weight:bold;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Measures</td><td style="color:#222;">${meas}</td></tr>` : ""}
-      ${find ? `<tr><td style="color:#555;font-weight:bold;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Key Findings</td><td style="color:#222;">${find}</td></tr>` : ""}
-    </table>` : `<div style="font-size:13px;color:#333;line-height:1.5;">${(p.abstract||"No abstract.").substring(0,350)}${(p.abstract||"").length>350?"…":""}</div>`;
+      ${pop  ? `<tr><td style="color:#555;font-weight:bold;width:108px;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Population</td><td style="color:#222;">${escapeHtml_(pop)}</td></tr>` : ""}
+      ${meth ? `<tr><td style="color:#555;font-weight:bold;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Methods</td><td style="color:#222;">${escapeHtml_(meth)}</td></tr>` : ""}
+      ${meas ? `<tr><td style="color:#555;font-weight:bold;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Measures</td><td style="color:#222;">${escapeHtml_(meas)}</td></tr>` : ""}
+      ${find ? `<tr><td style="color:#555;font-weight:bold;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap;">Key Findings</td><td style="color:#222;">${escapeHtml_(find)}</td></tr>` : ""}
+    </table>` : `<div style="font-size:13px;color:#333;line-height:1.5;">${escapeHtml_((p.abstract||"No abstract.").substring(0,350))}${(p.abstract||"").length>350?"…":""}</div>`;
 
   return `
     <div style="background:#f9f9f9;border-left:3px solid #ccc;padding:14px;margin-bottom:14px;border-radius:4px;">
       <div style="font-weight:bold;font-size:15px;margin-bottom:4px;">
-        ${doi ? `<a href="${doi}" style="color:#1a0dab;text-decoration:none;">${p.title}</a>` : p.title}
+        ${doi ? `<a href="${escapeHtml_(doi)}" style="color:#1a0dab;text-decoration:none;">${escapeHtml_(p.title)}</a>` : escapeHtml_(p.title)}
       </div>
       <div style="font-size:12px;color:#555;margin-bottom:6px;">
-        ${authors}${moreAuthors} · ${p.venue||"Venue unknown"} · ${p.year||"?"} · ${p.citationCount||0} citations${recency}${sourceLabel}
+        ${escapeHtml_(authors)}${moreAuthors} · ${escapeHtml_(p.venue||"Venue unknown")} · ${escapeHtml_(p.year||"?")} · ${escapeHtml_(p.citationCount||0)} citations${recency}${sourceLabel}
       </div>
       ${extractedBlock}
       ${buildOpenLinks_(p, doi, pdfUrl)}
@@ -844,9 +867,9 @@ function buildTop3Section(papers) {
       <h3 style="color:#1a237e;margin:0 0 14px 0;font-size:16px;">Top 3 to Read Today</h3>`;
 
   top3.forEach((p, i) => {
-    const doi = p.externalIds?.DOI
+    const doi = externalLink_(p.externalIds?.DOI
       ? `https://doi.org/${p.externalIds.DOI}`
-      : (p.externalIds?.ArXiv ? `https://arxiv.org/abs/${p.externalIds.ArXiv}` : null);
+      : (p.externalIds?.ArXiv ? `https://arxiv.org/abs/${p.externalIds.ArXiv}` : null));
 
     // Build context for Claude
     const ex       = p.extracted || {};
@@ -913,13 +936,13 @@ ${context}`;
     html += `
       <div style="margin-bottom:${i < 2 ? "14px" : "0"};padding-bottom:${i < 2 ? "14px" : "0"};${i < 2 ? "border-bottom:1px solid #c5cae9;" : ""}">
         <div style="font-size:14px;font-weight:bold;margin-bottom:3px;">
-          ${i+1}. ${doi ? `<a href="${doi}" style="color:#1a0dab;text-decoration:none;">${p.title}</a>` : p.title}
+          ${i+1}. ${doi ? `<a href="${escapeHtml_(doi)}" style="color:#1a0dab;text-decoration:none;">${escapeHtml_(p.title)}</a>` : escapeHtml_(p.title)}
         </div>
         <div style="font-size:11px;color:#666;margin-bottom:5px;">
-          ${authors} · ${p.venue || "Preprint"} · ${p.year || ""}
+          ${escapeHtml_(authors)} · ${escapeHtml_(p.venue || "Preprint")} · ${escapeHtml_(p.year || "")}
         </div>
         <div style="font-size:13px;color:#1a237e;font-style:italic;line-height:1.5;">
-          ${rationale}
+          ${escapeHtml_(rationale)}
         </div>
       </div>`;
   });
@@ -986,7 +1009,7 @@ function sendWeeklyDigestEmail(papers, sheetUrl) {
     html += `<p style="color:#666;">No papers this week.</p>`;
   } else {
     papers.forEach((p, i) => {
-      html += `<p style="font-size:11px;color:#999;margin:20px 0 2px;">#${i+1} · Score: ${p.relevanceScore} · ${p.relevanceTag}</p>`;
+      html += `<p style="font-size:11px;color:#999;margin:20px 0 2px;">#${i+1} · Score: ${escapeHtml_(p.relevanceScore)} · ${escapeHtml_(p.relevanceTag)}</p>`;
       html += buildPaperCard(p, true);
     });
   }
@@ -1206,7 +1229,7 @@ function dashArchive(paperId) {
     ex.appendRow(COLUMNS.concat(["Excluded On"]));
     ex.hideSheet();
   }
-  ex.appendRow(rowVals.concat([new Date()]));
+  ex.appendRow(rowVals.concat([new Date()]).map(sheetLiteral_));
 
   // negative signals so it never comes back and similar work is down-ranked
   dashAddExcluded_(paperId, rowVals[3]);
@@ -1293,7 +1316,7 @@ function dashRescoreAll() {
     row[1] = tag; row[2] = score; upd++;
     if (tag === "HIGH") high++;
   }
-  rng.setValues(v);
+  rng.setValues(sheetRows_(v));
   return { ok:true, updated:upd, high:high, total:v.length - 1 };
 }
 
@@ -1313,7 +1336,7 @@ function dashNormalizeSources() {
     v[r][0] = "S2 Keyword";
     changed++;
   }
-  rng.setValues(v);
+  rng.setValues(sheetRows_(v));
   return { ok:true, changed:changed };
 }
 
@@ -1399,7 +1422,7 @@ function dashBackfillExtractions() {
       }
     } catch (e) {}
   }
-  if (last > 1) sheet.getRange(2, 9, last - 1, 4).setValues(ext);
+  if (last > 1) sheet.getRange(2, 9, last - 1, 4).setValues(sheetRows_(ext));
   return { ok:true, filled:filled, remaining:remaining };
 }
 
@@ -1456,7 +1479,7 @@ function dashAddReadingList() {
     rows.push(row);
     ids.push(pid); over.push(pid); titleRowMap[nt] = -1; added++;
   }
-  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, COLUMNS.length).setValues(rows);
+  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, COLUMNS.length).setValues(sheetRows_(rows));
   PropertiesService.getScriptProperties().setProperty("OVERRIDDEN_IDS", JSON.stringify(over));
   Logger.log("added=" + added + " relabeled=" + relabeled + " total=" + DATA.length);
   return { added: added, relabeled: relabeled, total: DATA.length };
@@ -1842,7 +1865,7 @@ function dashEnrichMissing(maxItems) {
       if (paper.citationCount != null) { row[12] = paper.citationCount; changed = true; }
       var pdoi = (paper.externalIds && paper.externalIds.DOI) || "";
       if (!row[14] && pdoi) { row[14] = pdoi; changed = true; linked++; }
-      var poa = (paper.openAccessPdf && paper.openAccessPdf.url) || "";
+      var poa = externalLink_(paper.openAccessPdf?.url);
       if (!row[13] && poa) { row[13] = poa; changed = true; if (!pdoi) linked++; }
 
       var absNow = String(row[7] || "");
@@ -1866,7 +1889,7 @@ function dashEnrichMissing(maxItems) {
     enriched[pid] = 1;
   }
 
-  if (changed) sheet.getRange(1, 1, last, COLUMNS.length).setValues(v);
+  if (changed) sheet.getRange(1, 1, last, COLUMNS.length).setValues(sheetRows_(v));
   props.setProperty("ENRICHED_IDS", JSON.stringify(Object.keys(enriched)));
 
   return { ok: true, processed: processed, found: found, notFound: notFound, linked: linked, extracted: extracted, remaining: remaining };
@@ -2052,7 +2075,7 @@ function dashSavePdfs(maxItems){
     var row=v[r]; var pid=String(row[17]||''); var title=String(row[3]||'');
     if(!title||!pid) continue;
     if(done[pid]) continue;
-    var oa=String(row[13]||'').trim();
+    var oa=externalLink_(row[13]);
     if(!oa){ done[pid]=1; changed=true; continue; }
     if(attempted>=limit || (new Date().getTime()-start)>270000){ remaining++; continue; }
     var blob=null;
@@ -2185,11 +2208,11 @@ function buildSubFooter_(type, email) {
     var subs = getSubscribers_(), rec = subs[normEmail_(email)];
     if (!(rec && rec.weekly)) {
       var subw = base + "?action=sub&type=weekly&e=" + e + "&t=" + t;
-      html += '<a href="' + subw + '" style="color:#7a6000;">Subscribe to the weekly Best Of</a> &nbsp;&middot;&nbsp; ';
+      html += '<a href="' + escapeHtml_(subw) + '" style="color:#7a6000;">Subscribe to the weekly Best Of</a> &nbsp;&middot;&nbsp; ';
     }
   }
   html += "You are receiving the " + type + " GenAI literature digest. ";
-  html += '<a href="' + unsub + '" style="color:#aaa;">Unsubscribe</a>.</p>';
+  html += '<a href="' + escapeHtml_(unsub) + '" style="color:#aaa;">Unsubscribe</a>.</p>';
   return html;
 }
 function sendDigestToRecipients_(type, subject, baseHtml) {
@@ -2356,7 +2379,7 @@ function dashSetTags(paperId, tags){
   var seen = {}, out = [];
   clean.forEach(function(t){ var k=t.toLowerCase(); if(!seen[k]){ seen[k]=1; out.push(t); } });
   var tagsCol = COLUMNS.indexOf('Tags')+1;
-  sheet.getRange(row, tagsCol).setValue(out.join(', '));
+  sheet.getRange(row, tagsCol).setValue(sheetLiteral_(out.join(', ')));
   var props = PropertiesService.getScriptProperties();
   var ids = dashGetTagOverriddenIds_();
   if (ids.indexOf(String(paperId)) === -1){ ids.push(String(paperId)); props.setProperty('TAG_OVERRIDDEN_IDS', JSON.stringify(ids)); }

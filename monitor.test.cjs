@@ -116,3 +116,63 @@ test('discovery keeps relevant new papers and rejects duplicates and off-topic r
   assert.equal(project.addIfNew({ paperId: 'three', title: 'Marine geology', year: 2026 }, ids, titles, papers, {}), false);
   assert.equal(papers.length, 1);
 });
+
+test('email renders paper metadata as text and only links to web URLs', () => {
+  const project = load();
+  const paper = {
+    title: 'A < B & "C"',
+    authors: ["O'Connor"],
+    doi: 'mailto:editor@example.test',
+    openAccessPdf: { url: 'https://example.test/paper.pdf?x=1&y=2' },
+    _methods: 'A < B',
+  };
+  const email = project.buildPaperCard(paper, true);
+  assert.match(email, /A &lt; B &amp; &quot;C&quot;/);
+  assert.match(email, /O&#39;Connor/);
+  assert.match(email, /https:\/\/example\.test\/paper\.pdf\?x=1&amp;y=2/);
+  assert.doesNotMatch(email, /href="mailto:/);
+  assert.match(project.buildTop3Section([paper]), /A &lt; B &amp; &quot;C&quot;/);
+});
+
+test('paper import stores formula-like strings as literal text and keeps numeric cells', () => {
+  let row;
+  const project = load({}, { Utilities: { formatDate: () => '2026-11-30' } });
+  const sheet = {
+    getLastRow: () => 1,
+    getRange: () => ({ setValues: (rows) => { [row] = rows; } }),
+  };
+  project.appendPapersToSheet(sheet, [{
+    title: '=1+1',
+    _methods: ' +Notes',
+    citationCount: 7,
+    openAccessPdf: { url: 'file:///paper.pdf' },
+  }]);
+  assert.equal(row[3], "'=1+1");
+  assert.equal(row[9], "' +Notes");
+  assert.equal(row[12], 7);
+  assert.equal(row[13], '');
+});
+
+test('dashboard encodes text and event arguments and rejects non-web destinations', () => {
+  const runner = {
+    withSuccessHandler() { return this; },
+    withFailureHandler() { return this; },
+    dashGetData() {},
+  };
+  const context = vm.createContext({
+    URL,
+    document: { getElementById: () => ({ addEventListener() {} }) },
+    google: { script: { run: runner } },
+  });
+  vm.runInContext(dashboard.match(/<script>([\s\S]*?)<\/script>/)[1], context);
+  const id = 'O\'Connor "study"';
+  const markup = context.card({ paperId: id, title: 'A < B', doi: 'file:///paper', subjects: [] });
+  assert.match(markup, /A &lt; B/);
+  assert.doesNotMatch(markup, /href="file:/);
+  assert.match(markup, /toggleSel\(&quot;O'Connor \\&quot;study\\&quot;&quot;,this\.checked\)/);
+  assert.match(context.tagBtn({ paperId: id }, 'Tag "A"'), /toggleTag\(this,&quot;/);
+  const html = context.mdToHtml('[**Paper**](https://example.test/?x=1&y=2) [Local](file:///paper)');
+  assert.match(html, /href="https:\/\/example\.test\/\?x=1&amp;y=2"/);
+  assert.match(html, /<strong>Paper<\/strong>/);
+  assert.doesNotMatch(html, /href="file:/);
+});

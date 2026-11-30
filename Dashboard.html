@@ -247,6 +247,17 @@ var DATA = { papers: [], subjects: [] };
 var STATE = { q:"", subjects:new Set(), tags:new Set(), source:"", exemplarsOnly:false, weekOnly:true, todayOnly:false, readOnly:false, sort:"score", view:"cards", selected:new Set() };
 
 function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function inlineArg(value){
+  return esc(JSON.stringify(String(value ?? "")).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029"));
+}
+function externalLink(value){
+  var text=String(value ?? "").trim();
+  if(!/^https?:\/\//i.test(text) || /[\s\x00-\x1f\x7f\\<>"']/.test(text)) return "";
+  try {
+    var url=new URL(text);
+    return url.hostname && !url.username && !url.password ? url.href : "";
+  } catch (error) { return ""; }
+}
 function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show');},2400); }
 function daysSince(d){ if(!d) return null; var t=new Date(d).getTime(); if(isNaN(t)) return null; return Math.floor((Date.now()-t)/86400000); }
 
@@ -427,7 +438,7 @@ function risEntry(p){
   if(p.venue) L.push('JO  - '+p.venue);
   if(p.abstract) L.push('AB  - '+String(p.abstract).replace(/[\r\n]+/g,' '));
   var dm=/(10\.\d{4,9}\/[^\s]+)/.exec(String(p.doi||'')); if(dm) L.push('DO  - '+dm[1]);
-  var link=p.doi||p.oaPdf||''; if(link) L.push('UR  - '+link);
+  var link=externalLink(p.doi)||externalLink(p.oaPdf); if(link) L.push('UR  - '+link);
   L.push('ER  - '); return L.join('\r\n');
 }
 function exportZotero(){
@@ -449,15 +460,15 @@ function renderTable(rows){
   var head='<tr><th></th>'+thSort('read','Read')+thSort('score','Relevance')+thSort('title','Title')+thSort('authors','Authors')+thSort('venue','Journal')+thSort('pub','Published')+thSort('population','Population &amp; N')+thSort('methods','Methods')+thSort('measures','Measures')+thSort('keyFindings','Key findings')+thSort('source','Source')+'<th>Edit</th></tr>';
   var CO='<div style="max-height:7.4em;overflow-y:auto;line-height:1.45">', CC='</div>';
   var body=rows.map(function(p){
-    var link=p.doi||p.oaPdf||'';
+    var link=externalLink(p.doi)||externalLink(p.oaPdf);
     var tagc=p.tag==='HIGH'?'hi':(p.tag==='MEDIUM'?'med':(p.tag==='LOW'?'low':(p.tag==='HCI'?'hci':'broad')));
-    var id=esc(p.paperId);
+    var id=inlineArg(p.paperId);
     var chk=STATE.selected.has(p.paperId)?' checked':'';
     return '<tr>'+
-      '<td style="vertical-align:top"><input type="checkbox" class="selbox"'+chk+' title="Select for review / Zotero export" onchange="toggleSel(&#39;'+id+'&#39;,this.checked)"></td>'+
-      '<td style="vertical-align:top"><input type="checkbox" style="width:16px;height:16px;cursor:pointer;accent-color:#1c7a43"'+(p.read?' checked':'')+' title="Mark as read" onchange="toggleRead(&#39;'+id+'&#39;,this.checked)"></td>'+
-      '<td class="rel" style="vertical-align:top"><span class="b '+tagc+'">'+esc(p.tag||'—')+' &middot; '+p.score+'</span></td>'+
-      '<td class="cellwrap tt" style="vertical-align:top">'+CO+(link?'<a href="'+esc(link)+'" target="_blank">'+esc(p.title)+'</a>':esc(p.title))+CC+'</td>'+
+      '<td style="vertical-align:top"><input type="checkbox" class="selbox"'+chk+' title="Select for review / Zotero export" onchange="toggleSel('+id+',this.checked)"></td>'+
+      '<td style="vertical-align:top"><input type="checkbox" style="width:16px;height:16px;cursor:pointer;accent-color:#1c7a43"'+(p.read?' checked':'')+' title="Mark as read" onchange="toggleRead('+id+',this.checked)"></td>'+
+      '<td class="rel" style="vertical-align:top"><span class="b '+tagc+'">'+esc(p.tag||'—')+' &middot; '+esc(p.score)+'</span></td>'+
+      '<td class="cellwrap tt" style="vertical-align:top">'+CO+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(p.title)+'</a>':esc(p.title))+CC+'</td>'+
       '<td class="cellwrap" style="vertical-align:top">'+CO+esc(p.authors||'—')+CC+'</td>'+
       '<td class="cellwrap" style="vertical-align:top">'+CO+esc(p.venue||'—')+CC+'</td>'+
       '<td style="vertical-align:top">'+esc(fmtPub(p)||'—')+'</td>'+
@@ -466,7 +477,7 @@ function renderTable(rows){
       '<td class="cellwrap" style="vertical-align:top">'+CO+esc(p.measures||'—')+CC+'</td>'+
       '<td class="cellwrap" style="vertical-align:top">'+CO+esc(p.keyFindings||'—')+CC+'</td>'+
       '<td class="cellwrap" style="vertical-align:top">'+CO+esc(p.sourceLabel||p.source||'—')+CC+'</td>'+
-      '<td style="vertical-align:top">'+(DATA.sheetBase&&p.row?'<a href="'+DATA.sheetBase+'&range=D'+p.row+'" target="_blank" title="Edit study details in sheet">&#9998;</a>':'—')+'</td>'+
+      '<td style="vertical-align:top">'+(externalLink(DATA.sheetBase)&&Number(p.row)>0?'<a href="'+esc(externalLink(DATA.sheetBase))+'&amp;range=D'+Number(p.row)+'" target="_blank" rel="noopener noreferrer" title="Edit study details in sheet">&#9998;</a>':'—')+'</td>'+
     '</tr>';
   }).join('');
   return '<div class="tablewrap"><table class="matrix"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
@@ -475,7 +486,7 @@ function renderTable(rows){
 function relBtn(p,band,label){
   var cls=band==='HIGH'?'hi':(band==='MEDIUM'?'med':(band==='LOW'?'low':(band==='HCI'?'hci':'broad')));
   var on=p.tag===band?' on':'';
-  return '<button class="rel '+cls+on+'" onclick="setRel(this,\''+esc(p.paperId)+'\',\''+band+'\')">'+label+'</button>';
+  return '<button class="rel '+cls+on+'" onclick="setRel(this,'+inlineArg(p.paperId)+',\''+band+'\')">'+label+'</button>';
 }
 
 function toggleDetails(btn){
@@ -486,9 +497,9 @@ function toggleDetails(btn){
 }
 
 function card(p){
-  var id = esc(p.paperId);
+  var id = inlineArg(p.paperId);
   var tagc = p.tag==='HIGH'?'hi':(p.tag==='MEDIUM'?'med':(p.tag==='LOW'?'low':(p.tag==='HCI'?'hci':'broad')));
-  var link = p.doi || p.oaPdf || '';
+  var link = externalLink(p.doi) || externalLink(p.oaPdf);
   var isNew = (function(){var d=daysSince(p.dateAdded);return d!==null&&d<=7;})();
   var subj = p.subjects.map(function(s){return '<span class="b subj">'+esc(s)+'</span>';}).join('');
   var chk=STATE.selected.has(p.paperId)?' checked':'';
@@ -501,32 +512,32 @@ function card(p){
       (p.keyFindings?'<div><b>Key findings:</b> '+esc(p.keyFindings)+'</div>':'')+
       '</div>';
   }
-  return '<div class="card" data-id="'+id+'">'+
-    '<input type="checkbox" class="selbox"'+chk+' title="Select for review" onchange="toggleSel(\''+id+'\',this.checked)">'+
+  return '<div class="card" data-id="'+esc(p.paperId)+'">'+
+    '<input type="checkbox" class="selbox"'+chk+' title="Select for review" onchange="toggleSel('+id+',this.checked)">'+
     '<div class="badges">'+
-      '<span class="b '+tagc+'">'+esc(p.tag||'—')+' &middot; '+p.score+'</span>'+
+      '<span class="b '+tagc+'">'+esc(p.tag||'—')+' &middot; '+esc(p.score)+'</span>'+
       (isNew?'<span class="b new">NEW</span>':'')+(p.read?'<span class="b" style="background:#e7f5ec;color:#1c7a43;border:1px solid #b7e0c6">READ</span>':'')+
     '</div>'+
-    '<h3>'+(link?'<a href="'+esc(link)+'" target="_blank">'+esc(p.title)+'</a>':esc(p.title))+'</h3>'+(p.venue?'<div class="cardvenue" style="font-size:12.5px;color:#5a6472;margin:-2px 0 8px">'+esc(p.venue)+'</div>':'')+
+    '<h3>'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(p.title)+'</a>':esc(p.title))+'</h3>'+(p.venue?'<div class="cardvenue" style="font-size:12.5px;color:#5a6472;margin:-2px 0 8px">'+esc(p.venue)+'</div>':'')+
     '<div class="relset"><span class="rl">Relevance'+(p.overridden?' <span class="ovr">manual</span>':'')+':</span>'+
       relBtn(p,'HIGH','High')+relBtn(p,'MEDIUM','Medium')+relBtn(p,'LOW','Low')+relBtn(p,'BROAD','Broad')+
-      '<button class="rel notrel" onclick="archive(this,\''+id+'\')">Not relevant</button>'+
-      '<button class="rel starbtn'+(p.exemplar?' on':'')+'" title="'+(p.exemplar?'Exemplar — seeds future searches':'Mark as exemplar')+'" onclick="toggleStar(this,\''+id+'\')">'+(p.exemplar?'★':'☆')+'</button>'+
+      '<button class="rel notrel" onclick="archive(this,'+id+')">Not relevant</button>'+
+      '<button class="rel starbtn'+(p.exemplar?' on':'')+'" title="'+(p.exemplar?'Exemplar — seeds future searches':'Mark as exemplar')+'" onclick="toggleStar(this,'+id+')">'+(p.exemplar?'★':'☆')+'</button>'+
     '</div>'+
-    '<div class="tagset"><span class="rl">Tags'+(p.tagsManual?' <span class="ovr">manual</span>':'')+':</span>'+(DATA.allTags||[]).map(function(t){return tagBtn(p,t);}).join('')+'<button class="tagadd" onclick="addTag(this,\''+esc(p.paperId)+'\')" title="Add a new tag">+ tag</button></div>'+
+    '<div class="tagset"><span class="rl">Tags'+(p.tagsManual?' <span class="ovr">manual</span>':'')+':</span>'+(DATA.allTags||[]).map(function(t){return tagBtn(p,t);}).join('')+'<button class="tagadd" onclick="addTag(this,'+inlineArg(p.paperId)+')" title="Add a new tag">+ tag</button></div>'+
       '<div class="detailrow">'+
-      '<button class="details-toggle" onclick="toggleDetails(this)">Show details &#9662;</button>'+'<label style="font-size:12px;color:#555;display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:8px"><input type="checkbox"'+(p.read?' checked':'')+' style="cursor:pointer;accent-color:#1c7a43" onchange="toggleRead(&#39;'+id+'&#39;,this.checked)"> Read</label>'+
-      (link?'<a class="btn link openpaper" href="'+esc(link)+'" target="_blank">Open paper ↗</a>':'')+(DATA.sheetBase&&p.row?'<a class="btn link editsheet" href="'+DATA.sheetBase+'&range=D'+p.row+'" target="_blank">&#9998; Edit in sheet</a>':'')+
+      '<button class="details-toggle" onclick="toggleDetails(this)">Show details &#9662;</button>'+'<label style="font-size:12px;color:#555;display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:8px"><input type="checkbox"'+(p.read?' checked':'')+' style="cursor:pointer;accent-color:#1c7a43" onchange="toggleRead('+id+',this.checked)"> Read</label>'+
+      (link?'<a class="btn link openpaper" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Open paper ↗</a>':'')+(externalLink(DATA.sheetBase)&&Number(p.row)>0?'<a class="btn link editsheet" href="'+esc(externalLink(DATA.sheetBase))+'&amp;range=D'+Number(p.row)+'" target="_blank" rel="noopener noreferrer">&#9998; Edit in sheet</a>':'')+
     '</div>'+
     '<div class="details collapsed">'+
-      '<div class="meta">'+esc(p.authors||'Unknown authors')+' &middot; '+esc(p.venue||'Venue unknown')+' &middot; '+esc(fmtPub(p)||p.year||'?')+' &middot; '+(p.citations||0)+' citations</div>'+
+      '<div class="meta">'+esc(p.authors||'Unknown authors')+' &middot; '+esc(p.venue||'Venue unknown')+' &middot; '+esc(fmtPub(p)||p.year||'?')+' &middot; '+esc(p.citations||0)+' citations</div>'+
       '<div class="abstract">'+esc(p.abstract||'No abstract available.')+'</div>'+
       ext+
     '</div>'+
   '</div>';
 }
 
-function tagBtn(p,tag){ var on=((p.subjects||[]).indexOf(tag)!==-1)?' on':''; return '<button class="tagbtn'+on+'" onclick="toggleTag(this,\''+esc(p.paperId)+'\',\''+esc(tag)+'\')">'+esc(tag)+'</button>'; }
+function tagBtn(p,tag){ var on=((p.subjects||[]).indexOf(tag)!==-1)?' on':''; return '<button class="tagbtn'+on+'" onclick="toggleTag(this,'+inlineArg(p.paperId)+','+inlineArg(tag)+')">'+esc(tag)+'</button>'; }
 function toggleTag(btn,id,tag){ var p=DATA.papers.filter(function(x){return x.paperId===id;})[0]; if(!p) return; var cur=(p.subjects||[]).slice(); var i=cur.indexOf(tag); if(i===-1){cur.push(tag);}else{cur.splice(i,1);} btn.disabled=true; google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ p.subjects=r.tags||cur; p.tagsManual=true; render(); } else { btn.disabled=false; toast((r&&r.error)||'Could not update tags'); } }).withFailureHandler(function(e){ btn.disabled=false; toast('Error: '+e.message); }).dashSetTags(id,cur); }
 function addTag(btn,id){ var t=prompt('New tag name:'); if(t===null) return; t=String(t).replace(/[,'"]/g,' ').replace(/\s+/g,' ').trim(); if(!t) return; var p=DATA.papers.filter(function(x){return x.paperId===id;})[0]; if(!p) return; var cur=(p.subjects||[]).slice(); var low=cur.map(function(x){return x.toLowerCase();}); if(low.indexOf(t.toLowerCase())===-1){cur.push(t);} google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ p.subjects=r.tags||cur; p.tagsManual=true; if((DATA.allTags||[]).map(function(x){return x.toLowerCase();}).indexOf(t.toLowerCase())===-1){DATA.allTags.push(t);} render(); } else { toast((r&&r.error)||'Could not add tag'); } }).withFailureHandler(function(e){ toast('Error: '+e.message); }).dashSetTags(id,cur); }
 
@@ -671,13 +682,21 @@ function downloadReview(){
 function mdToHtml(md){
   var lines=String(md||'').replace(/\r/g,'').split('\n');
   var html=[], i=0;
-  function inline(t){
-    t=esc(t);
-    t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
-    t=t.replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
-    t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
-    t=t.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank">$1</a>');
-    return t;
+  function formatText(text){
+    return esc(text)
+      .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>')
+      .replace(/`([^`]+)`/g,'<code>$1</code>');
+  }
+  function inline(text){
+    var result="", end=0;
+    for(var match of text.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)){
+      result+=formatText(text.slice(end, match.index));
+      var url=externalLink(match[2]);
+      result+=url ? '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+formatText(match[1])+'</a>' : formatText(match[0]);
+      end=match.index+match[0].length;
+    }
+    return result+formatText(text.slice(end));
   }
   function stripEdges(cells){ if(cells.length&&cells[0]==='') cells.shift(); if(cells.length&&cells[cells.length-1]==='') cells.pop(); return cells; }
   while(i<lines.length){
