@@ -86,6 +86,9 @@
   .snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; color: #354940; line-height: 1.55; max-width: 90ch; margin: 8px 0 }
   .actions { flex-wrap: wrap; gap: 14px; margin-top: 12px }
   .actions details { width: 100% }
+  .inline-study { margin-top: 8px }
+  .inline-study h3 { font: 600 18px/1.3 var(--serif); letter-spacing: normal; margin-top: 14px }
+  .inline-study .paper-meta { white-space: normal }
   .manage { margin-top: 14px; border-top: 1px solid #e2e6dc; padding-top: 9px }
   .manage summary { color: var(--muted); font-size: 12px; width: fit-content }
   .tagset,.relset { margin-top: 8px }
@@ -212,7 +215,8 @@
       </div>
       <div id="filtersBody" hidden>
         <div class="filter-group"><b>Topic</b><div class="row" id="subjectChips"></div></div>
-        <div class="filter-group"><b>Filter by</b><div class="row" id="filterChips"></div></div>
+        <div class="filter-group"><b>Relevance</b><div class="row" id="filterChips"></div></div>
+        <div class="filter-group"><b>Status</b><div class="row" id="statusChips"></div></div>
       </div>
     </div>
     <div class="results-bar"><div class="count" id="count" aria-live="polite"></div>
@@ -268,7 +272,7 @@
 
 <script>
 var DATA = { papers: [], subjects: [] };
-var STATE = { q:"", subjects:new Set(), tags:new Set(), source:"", shelf:"week", todayOnly:false, sort:"score", view:"cards", selected:new Set() };
+var STATE = { q:"", subjects:new Set(), tags:new Set(), source:"", shelf:"week", statuses:new Set(), expanded:new Set(), sort:"score", view:"cards", selected:new Set() };
 
 function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function inlineArg(value){
@@ -323,7 +327,7 @@ function loadAbstracts_() {
   function finish(state) {
     if (library !== DATA) return;
     library.abstractStatus = state;
-    if (STATE.q) render();
+    if (STATE.q || STATE.expanded.size) render();
     const reader = document.getElementById('reader');
     const paper = reader.open && library.papers.find(p => readerKey(p) === reader.dataset.key);
     if (paper) fillReader(paper);
@@ -344,6 +348,8 @@ function load(){
     buildChips();
     const ids = new Set(DATA.papers.map(p => p.paperId));
     for (const id of STATE.selected) if (!ids.has(id)) STATE.selected.delete(id);
+    const keys = new Set(DATA.papers.map(readerKey));
+    for (const key of STATE.expanded) if (!keys.has(key)) STATE.expanded.delete(key);
     render();
   }).withFailureHandler(function(err){
     var _sl=document.getElementById('subline'); if(_sl){ _sl.style.display=''; _sl.textContent='Could not load data: '+err.message; }
@@ -363,6 +369,7 @@ function inShelf(p, shelf) {
     const age = daysSince(p.dateAdded);
     return age !== null && age >= 0 && age < 7 && p.source !== 'Reading List';
   }
+  if (shelf === 'today') return daysSince(p.dateAdded) === 0;
   if (shelf === 'exemplars') return !!p.exemplar;
   if (shelf === 'read') return !!p.read;
   if (shelf === 'selected') return STATE.selected.has(p.paperId);
@@ -373,7 +380,7 @@ function changeShelf(key) {
   resetFilters();
 }
 function resetFilters() {
-  STATE.q = ''; STATE.subjects.clear(); STATE.tags.clear(); STATE.source = ''; STATE.todayOnly = false;
+  STATE.q = ''; STATE.subjects.clear(); STATE.tags.clear(); STATE.source = ''; STATE.statuses.clear();
   document.getElementById('q').value = '';
   buildChips();
   render();
@@ -411,12 +418,8 @@ function buildChips() {
   }
   chips('subjectChips', topics.map(t => [t, t]), STATE.subjects);
   chips('filterChips', [['HIGH','High'],['MEDIUM','Medium'],['LOW','Low'],['BROAD','Broad'],['HCI','HCI']], STATE.tags);
-  const today = document.createElement('button');
-  today.className = STATE.todayOnly ? 'chip on' : 'chip';
-  today.textContent = 'Added today';
-  today.setAttribute('aria-pressed', String(STATE.todayOnly));
-  today.onclick = () => { STATE.todayOnly = !STATE.todayOnly; today.setAttribute('aria-pressed', String(STATE.todayOnly)); today.classList.toggle('on', STATE.todayOnly); render(); };
-  document.getElementById('filterChips').appendChild(today);
+  const statuses = [['today','Added today'], ['week','New this week'], ['read','Marked read'], ['exemplars','Exemplars']];
+  chips('statusChips', statuses.filter(([key]) => key !== STATE.shelf), STATE.statuses);
 }
 function toggleSet(set,v){ if(set.has(v)) set.delete(v); else set.add(v); }
 
@@ -432,7 +435,7 @@ function match(p){
   if(STATE.tags.size && !STATE.tags.has(p.tag)) return false;
   if(STATE.source && p.source!==STATE.source) return false;
   if(!inShelf(p, STATE.shelf)) return false;
-  if(STATE.todayOnly && daysSince(p.dateAdded) !== 0) return false;
+  for (const status of STATE.statuses) if (!inShelf(p, status)) return false;
   return true;
 }
 
@@ -450,15 +453,15 @@ function showMore(){ STATE.limit=(STATE.limit||60)+60; render(); }
 
 function render(){
   const rows = sortRows(DATA.papers.filter(match));
-  const signature = JSON.stringify([STATE.shelf, STATE.q, [...STATE.subjects], [...STATE.tags], STATE.todayOnly, STATE.view]);
+  const signature = JSON.stringify([STATE.shelf, STATE.q, [...STATE.subjects], [...STATE.tags], [...STATE.statuses], STATE.view]);
   if (signature !== STATE._sig) { STATE._sig = signature; STATE.limit = 60; }
   renderStats();
   updateSelUI();
   const count = document.getElementById('count');
-  count.innerHTML = '<strong>'+rows.length+' '+(rows.length === 1 ? 'paper' : 'papers')+'</strong>';
+  count.innerHTML = '<strong>'+rows.length+(rows.length !== DATA.papers.length ? ' of '+DATA.papers.length : '')+' '+(DATA.papers.length === 1 ? 'paper' : 'papers')+'</strong>';
   if (rows.some(p => p.paperId && !STATE.selected.has(p.paperId))) count.innerHTML += '<button class="mini2" onclick="selectAllShown()">Select all results</button>';
   if (STATE.selected.size) count.innerHTML += '<button class="mini2" onclick="clearSel()">Clear selection ('+STATE.selected.size+')</button>';
-  const filterCount = STATE.subjects.size + STATE.tags.size + Number(STATE.todayOnly);
+  const filterCount = STATE.subjects.size + STATE.tags.size + STATE.statuses.size;
   document.getElementById('filtersToggle').textContent = filterCount ? 'Filters ('+filterCount+')' : 'Filters';
   if (filterCount || STATE.q) count.innerHTML += '<button class="mini2" onclick="resetFilters()">Reset filters</button>';
   const csv = document.getElementById('exportCsv');
@@ -519,12 +522,35 @@ function metadata(p) {
 function evidenceText(p, key) {
   return String(p[key] ?? '').trim() ? esc(p[key]) : '<span class="missing">Not extracted</span>';
 }
+function sheetEditLink(p) {
+  const base = externalLink(DATA.sheetBase);
+  return base && Number(p.row) > 0 ? paperLink(base+'&range=D'+Number(p.row),'Edit in sheet ↗') : '';
+}
+function studyDetails(p) {
+  const citations = p.citations == null || p.citations === '' ? 'Citation count unavailable' :
+    esc(p.citations)+' '+(Number(p.citations) === 1 ? 'citation' : 'citations');
+  const abstract = p.abstract || (DATA.abstractStatus === 'loading' ? 'Loading abstract…' :
+    DATA.abstractStatus === 'failed' ? 'Abstract could not be loaded.' : 'No abstract available.');
+  const fields = EVIDENCE.map(([key,label]) => '<dt>'+label+'</dt><dd>'+evidenceText(p,key)+'</dd>').join('');
+  return '<p class="paper-meta">'+[metadata(p),citations].filter(Boolean).join(' · ')+'</p>'+
+    '<h3>Abstract</h3><p class="abstract">'+esc(abstract)+'</p>'+
+    '<h3>Evidence from the literature table</h3><dl class="evidence">'+fields+'</dl>';
+}
 function fillReader(p) {
-  const doi = recordLink(p), pdf = externalLink(p.oaPdf);
-  const sheet = externalLink(DATA.sheetBase);
-  const links = [paperLink(doi,'Article ↗'),paperLink(pdf, 'PDF ↗'),
-    paperLink(sheet && Number(p.row)>0 ? sheet+'&range=D'+Number(p.row) : '', 'Edit in sheet ↗')].filter(Boolean).join(' ');
-  document.getElementById('readerContent').innerHTML = '<h2 id="readerTitle">'+esc(p.title)+'</h2><p class="paper-meta">'+metadata(p)+'</p><div class="reading-links">'+links+'</div><h3>Abstract</h3><p class="abstract">'+esc(p.abstract || (DATA.abstractStatus === 'loading' ? 'Loading abstract…' : DATA.abstractStatus === 'failed' ? 'Abstract could not be loaded.' : 'No abstract available.'))+'</p><h3>Evidence from the literature table</h3><dl class="evidence">'+EVIDENCE.map(([key,label]) => '<dt>'+label+'</dt><dd>'+evidenceText(p,key)+'</dd>').join('')+'</dl>';
+  const links = [paperLink(recordLink(p),'Article ↗'),paperLink(externalLink(p.oaPdf),'PDF ↗'),sheetEditLink(p)];
+  document.getElementById('readerContent').innerHTML = '<h2 id="readerTitle">'+esc(p.title)+'</h2>'+
+    '<div class="reading-links">'+links.filter(Boolean).join(' ')+'</div>'+studyDetails(p);
+}
+function toggleInline(button, key) {
+  const study = DATA.papers.find(p => readerKey(p) === key);
+  if (!study) return;
+  const content = button.nextElementSibling;
+  const open = content.hidden;
+  if (open) STATE.expanded.add(key); else STATE.expanded.delete(key);
+  content.innerHTML = open ? studyDetails(study) : '';
+  content.hidden = !open;
+  button.setAttribute('aria-expanded',String(open));
+  button.textContent = open ? 'Collapse details' : 'Expand details here';
 }
 function openReader(key) {
   const p = DATA.papers.find(paper => readerKey(paper) === key);
@@ -642,6 +668,10 @@ function card(p) {
   const selected = STATE.selected.has(p.paperId) ? ' checked' : '';
   const finding = String(p.keyFindings || '').trim();
   const excerpt = finding && !/^(not reported|not specified|n\/a)\.?$/i.test(finding) ? finding : '';
+  const age = daysSince(p.dateAdded);
+  const badges = (age !== null && age >= 0 && age < 7 ? '<span class="b hi">New</span>' : '')+
+    (p.read ? '<span class="b hi">Read</span>' : '');
+  const expanded = STATE.expanded.has(readerKey(p));
   const tags = (p.subjects || []).map(t => '<span class="b">'+esc(t)+'</span>').join('');
   const manage = !p.paperId ? '' : '<details class="manage"><summary>Manage relevance and tags</summary>'+
     '<div class="relset"><span class="rl">Relevance'+(p.overridden?' (manual)':'')+'</span>'+
@@ -650,15 +680,16 @@ function card(p) {
     '<button aria-pressed="'+!!p.exemplar+'" class="rel starbtn'+(p.exemplar?' on':'')+'" title="Seed recommendations with this paper" onclick="toggleStar(this,'+id+')">'+(p.exemplar?'★ Exemplar':'☆ Exemplar')+'</button></div>'+
     '<div class="tagset"><span class="rl">Tags'+(p.tagsManual?' (manual)':'')+'</span>'+(DATA.allTags||[]).map(t=>tagBtn(p,t)).join('')+
     '<button class="tagadd" onclick="addTag(this,'+id+')">+ Tag</button></div></details>';
-  return '<article class="card"><div class="paper-top"><div class="badges"><span class="b '+band+'">'+esc(p.tag || 'Unrated')+(p.score != null?' · '+esc(p.score):'')+'</span>'+tags+'</div>'+
+  return '<article class="card"><div class="paper-top"><div class="badges"><span class="b '+band+'">'+esc(p.tag || 'Unrated')+(p.score != null?' · '+esc(p.score):'')+'</span>'+badges+tags+'</div>'+
     (p.paperId?'<label class="check"><input type="checkbox" class="selbox" data-id="'+esc(p.paperId)+'"'+selected+' onchange="toggleSel('+id+',this.checked)"> Select</label>':'')+
     '</div><h3>'+(link ? paperLink(link,esc(p.title)) : esc(p.title))+'</h3>'+
     '<p class="paper-meta">'+metadata(p)+'</p>'+
     (excerpt ? '<p class="snippet">'+esc(excerpt)+'</p>' : '')+
     '<div class="actions"><button class="btn" onclick="openReader('+key+')">Read details</button>'+
-    paperLink(externalLink(p.oaPdf),'PDF ↗')+
+    paperLink(recordLink(p),'Article ↗')+paperLink(externalLink(p.oaPdf),'PDF ↗')+sheetEditLink(p)+
     (p.paperId?'<label class="check"><input type="checkbox"'+(p.read?' checked':'')+' onchange="toggleRead('+id+',this.checked)"> Mark as read</label>':'')+
-    '</div>'+manage+'</article>';
+    '</div><div class="inline-study"><button class="text-action" aria-expanded="'+expanded+'" onclick="toggleInline(this,'+key+')">'+
+    (expanded?'Collapse details':'Expand details here')+'</button><div'+(expanded?'':' hidden')+'>'+(expanded?studyDetails(p):'')+'</div></div>'+manage+'</article>';
 }
 function tagBtn(p,tag){ var on=((p.subjects||[]).indexOf(tag)!==-1)?' on':''; return '<button class="tagbtn'+on+'" onclick="toggleTag(this,'+inlineArg(p.paperId)+','+inlineArg(tag)+')">'+esc(tag)+'</button>'; }
 function toggleTag(btn,id,tag){ var p=DATA.papers.filter(function(x){return x.paperId===id;})[0]; if(!p) return; var cur=(p.subjects||[]).slice(); var i=cur.indexOf(tag); if(i===-1){cur.push(tag);}else{cur.splice(i,1);} btn.disabled=true; google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ p.subjects=r.tags||cur; p.tagsManual=true; render(); } else { btn.disabled=false; toast((r&&r.error)||'Could not update tags'); } }).withFailureHandler(function(e){ btn.disabled=false; toast('Error: '+e.message); }).dashSetTags(id,cur); }
@@ -693,7 +724,7 @@ function archive(btn,id){
   google.script.run.withSuccessHandler(function(r){
     if(r&&r.ok){
       DATA.papers=DATA.papers.filter(function(x){return x.paperId!==id;});
-      STATE.selected.delete(id); updateSelUI();
+      STATE.selected.delete(id); STATE.expanded.delete(readerKey(p)); updateSelUI();
       render(); toast('Archived and suppressed from future runs');
     } else { btn.disabled=false; btn.textContent='Not relevant'; toast((r&&r.error)||'Could not archive'); }
   }).withFailureHandler(function(e){ btn.disabled=false; btn.textContent='Not relevant'; toast('Error: '+e.message); }).dashArchive(id);
