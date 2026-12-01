@@ -1,124 +1,141 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <base target="_top">
+<title>GenAI Literature Monitor</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root{
-    --bg:#f6f7f9; --panel:#ffffff; --ink:#1f2430; --muted:#6b7280; --line:#e6e8ec;
-    --hi:#1f9d63; --hi-bg:#e7f6ee; --med:#c9821a; --med-bg:#fbf1e0; --low:#b06a3f; --low-bg:#f5e9e0; --broad:#5a6472; --broad-bg:#eef0f3; --hci:#6b4aa0; --hci-bg:#f3eefb;
-    --accent:#2f6df6; --accent-bg:#eaf1fe; --star:#e0a92a; --danger:#c0392b;
+  :root {
+    --bg: #f6f5ef; --panel: #fffefa; --ink: #1d302c; --muted: #566963; --line: #ced5ca;
+    --accent: #17594f; --accent-bg: #e0ede4; --hi: #235c48; --hi-bg: #e4eee3;
+    --med: #775225; --med-bg: #f3ead3; --low: #764f41; --low-bg: #f5e7df;
+    --broad: #535761; --broad-bg: #ececf1; --hci: #67517b; --hci-bg: #f0e9f4; --danger: #913d36;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
-  header{background:var(--panel);border-bottom:1px solid var(--line);padding:11px 22px;position:sticky;top:0;z-index:20}
-  .hdrRow{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
-  .hdrLeft{min-width:0}
-  .title{font-size:18px;font-weight:700;letter-spacing:-.2px}
-  .sub{color:var(--muted);font-size:12px;margin-top:1px}
-  .statline{display:flex;gap:16px;flex-wrap:wrap;margin-top:7px}
-  .statline .st{font-size:12px;color:var(--muted);white-space:nowrap}
-  .statline .st b{color:var(--ink);font-size:14px;font-weight:700;margin-right:2px}
-  .hdrBtns{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex:none}
-  .hb{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;color:var(--ink);white-space:nowrap}
-  .hb:hover{background:#f7f8fa}
-  .hb.primary{background:var(--accent-bg);border-color:#bcd3fb;color:#174ea6;font-weight:600}
-  .hb.primary:hover{background:#dce9fe}
-  .wrap{max-width:1120px;margin:0 auto;padding:18px 22px 60px}
-  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;position:sticky;top:84px;z-index:10}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .row + .row{margin-top:10px}
-  input[type=text],select{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px;background:#fff;color:var(--ink)}
-  #q{flex:1;min-width:200px}
-  .viewtoggle{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-  .vt{border:none;background:#fff;padding:9px 14px;font-size:13px;cursor:pointer;color:var(--muted)}
-  .vt.on{background:var(--accent-bg);color:#174ea6;font-weight:600}
-  .filtersToggle{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font-size:13px;cursor:pointer;margin-top:10px}
-  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;user-select:none;white-space:nowrap}
-  .chip.on{background:var(--accent-bg);border-color:#bcd3fb;color:#174ea6;font-weight:600}
-  .chip.hi.on{background:var(--hi-bg);border-color:#bfe6cf;color:#0f7a45}
-  .chip.med.on{background:var(--med-bg);border-color:#eed3a5;color:#9a6512}
-  .chip.low.on{background:var(--low-bg);border-color:#e4cbb9;color:var(--low)}
-  .chip.broad.on{background:var(--broad-bg);border-color:#d6dae0;color:#40474f}
-  .chip.hci.on{background:var(--hci-bg);border-color:#d9c7ef;color:var(--hci)}
-  .chip.star.on{background:#fbf2d6;border-color:#ecd79a;color:#8a6a12}
-  .count{font-size:12.5px;color:var(--muted);margin:2px 2px 12px}
-  .mini2{color:var(--accent);cursor:pointer}
-  .mini2:hover{text-decoration:underline}
-  .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
-  .card h3{margin:0 0 6px;font-size:15.5px;line-height:1.35;padding-right:26px}
-  .selbox{width:16px;height:16px;cursor:pointer;accent-color:var(--accent)}
-  .card .selbox{position:absolute;top:15px;right:15px}
-  .meta{font-size:12.5px;color:var(--muted);margin-bottom:8px}
-  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px;align-items:center}
-  .b{font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px}
-  .b.hi{background:var(--hi-bg);color:var(--hi)} .b.med{background:var(--med-bg);color:var(--med)} .b.low{background:var(--low-bg);color:var(--low)} .b.broad{background:var(--broad-bg);color:var(--broad)} .b.hci{background:var(--hci-bg);color:var(--hci)}
-  .b.subj{background:#eef2f7;color:#425065;font-weight:500}
-  .b.src{background:#f3eefb;color:#6b4aa0;font-weight:500}
-  .b.new{background:#e7f6ee;color:#0f7a45}
-  .abstract{font-size:13px;color:#39414d;line-height:1.5;margin:8px 0}
-  .abstract.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .ext{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12.5px;margin:8px 0}
-  .ext b{color:#2b3340}
-  .relset{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 0 4px}
-  .relset::-webkit-scrollbar{height:0}
-  .relset > *{flex:0 0 auto}
-  .relset .rl{font-size:12px;color:var(--muted)}
-  .ovr{font-size:10px;color:#8a6a12;background:#fbf2d6;padding:1px 6px;border-radius:8px;font-weight:600}
-  .rel{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
-  .rel.on.hi{background:var(--hi-bg);color:var(--hi);border-color:#bfe6cf;font-weight:600}
-  .rel.on.med{background:var(--med-bg);color:var(--med);border-color:#eed3a5;font-weight:600}
-  .rel.on.low{background:var(--low-bg);color:var(--low);border-color:#e4cbb9;font-weight:600}
-  .rel.on.broad{background:var(--broad-bg);color:var(--broad);border-color:#d6dae0;font-weight:600}
-  .rel.on.hci{background:var(--hci-bg);color:var(--hci);border-color:#d9c7ef;font-weight:600}
-  .rel.notrel{color:var(--danger);border-color:#f0c9c4}
-  .rel.starbtn{font-size:14px;line-height:1;padding:4px 10px}
-  .rel.starbtn.on{background:#fbf2d6;border-color:#ecd79a;color:#8a6a12}
-    .tagset{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
-    .tagset .rl{font-size:12px;color:var(--muted)}
-    .tagbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
-    .tagbtn.on{background:var(--accent-bg);border-color:#bcd3fb;color:#174ea6;font-weight:600}
-    .tagadd{border:1px dashed var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
-  .detailrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-  .detailrow .details-toggle,.detailrow .openpaper{margin-top:0}
-  .details-toggle{margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--accent)}
-  .details-toggle:hover{background:#f7f8fa}
-  .details{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-  .details.collapsed{display:none}
-  .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:12.5px;cursor:pointer}
-  .btn:hover{background:#f7f8fa}
-  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .btn.primary:hover{background:#215fe0}
-  .btn.star.on{background:#fbf2d6;border-color:#ecd79a;color:#8a6a12}
-  .btn.danger{color:var(--danger);border-color:#f0c9c4}
-  .btn.danger:hover{background:#fbecea}
-  .link{font-size:12.5px}
-  .empty{text-align:center;color:var(--muted);padding:50px 0}
-  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-  .matrix{width:100%;border-collapse:collapse;font-size:12.5px}
-  .matrix th,.matrix td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
-  .matrix th{background:#f8f9fb;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);white-space:nowrap;position:sticky;top:0;z-index:1}
-  .matrix tr:hover td{background:#fafbfc}
-  .matrix td.rel{white-space:nowrap}
-  .matrix .tt{font-weight:600;min-width:220px}
-  .matrix .cellwrap{min-width:130px;max-width:260px}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;z-index:80;max-width:90%;text-align:center}
-  .toast.show{opacity:1}
-  .spin{display:inline-block;width:14px;height:14px;border:2px solid #cbd2dc;border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
-  @keyframes sp{to{transform:rotate(360deg)}}
-  @media (max-width:640px){
-    header{position:static;padding:12px 14px}
-    .title{font-size:17px}
-    .hdrRow{flex-direction:column;align-items:stretch}
-    .hdrBtns{justify-content:flex-start;margin-top:10px}
-    .wrap{padding:12px 14px 60px}
-    .controls{position:static;top:auto;padding:12px}
-    .filtersToggle{display:inline-block}
-    #filtersBody.collapsed{display:none}
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.48 "Source Sans 3", "Segoe UI", sans-serif }
+  body:has(dialog[open]) { overflow: hidden }
+  button, input, select, textarea, summary { font: inherit }
+  button, summary { cursor: pointer }
+  button:disabled { cursor: default; opacity: .58 }
+  :focus-visible { outline: 3px solid #a35b2c; outline-offset: 3px }
+  a { color: var(--accent); text-underline-offset: .2em }
+  button { color: inherit }
+  .masthead { background: #183d36; color: #fffef4; border-top: 3px solid #bca977 }
+  .masthead-inner,.workspace { max-width: 1480px; margin: auto; padding-inline: clamp(16px,4vw,68px) }
+  .masthead-inner,.header-actions,.brand,.heading,.searchrow,.results-bar,.reader-bar,.paper-top,.actions { display: flex; align-items: center; gap: 12px }
+  .masthead-inner { min-height: 68px; justify-content: space-between }
+  .brand { font: 600 clamp(18px,2vw,25px)/1.15 var(--serif); letter-spacing: -.035em }
+  .bookmark { width: 32px; height: 28px; display: inline-flex; gap: 3px; align-items: flex-end; border-bottom: 1px solid #e9e0bd; padding: 0 3px 3px }
+  .bookmark i { display: block; width: 5px; height: 18px; border: 1.5px solid #e9e0bd; border-radius: 1px }
+  .bookmark i:nth-child(2) { height: 21px }
+  .bookmark i:last-child { height: 17px; transform: rotate(-15deg); margin-left: 1px; background: #e9e0bd }
+  .hb,.tools-menu summary,.btn,.filtersToggle,select,.tagbtn,.tagadd,.rel { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 7px 12px; font-size: 13px; color: var(--ink) }
+  .hb.primary { background: #e9dfbe; border-color: #e9dfbe; color: #20382f; font-weight: 650 }
+  .tools-menu { position: relative }
+  .tools-menu summary { color: #f5f5e8; background: transparent; border-color: #718a7f; list-style: none }
+  .tools-menu summary::-webkit-details-marker { display: none }
+  .tools-menu summary::after,.filtersToggle::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 1px 3px .65em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) }
+  .menu-panel { position: absolute; z-index: 5; right: 0; top: calc(100% + 6px); min-width: 210px; padding: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; box-shadow: 0 8px 28px #153b3226 }
+  .menu-panel button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); padding: 9px; border-radius: 4px; font-size: 13px }
+  .menu-panel button:hover,.btn:hover,.chip:hover,.tagbtn:hover,.rel:hover { background: #edf0e8 }
+  .workspace { display: grid; grid-template-columns: minmax(160px,205px) minmax(0,1fr); gap: clamp(20px,4vw,64px); padding-block: clamp(24px,4vw,54px) 80px }
+  .shelves { align-self: start; padding-right: 18px; border-right: 1px solid var(--line) }
+  .shelves h2,.filter-group b,.reader-bar>span,.evidence dt { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: var(--muted) }
+  .shelves h2 { margin: 4px 0 15px 10px }
+  .shelf { display: flex; width: 100%; align-items: center; gap: 12px; border: 0; border-radius: 6px; background: transparent; padding: 10px; margin-bottom: 3px; font-size: 14px; text-align: left }
+  .shelf span { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums }
+  .shelf:hover,.shelf[aria-current="page"] { background: var(--accent-bg) }
+  .shelf[aria-current="page"] { color: #164d43; font-weight: 700; box-shadow: inset 3px 0 #327263 }
+  main { min-width: 0 }
+  .heading { align-items: baseline; flex-wrap: wrap; justify-content: space-between; margin-bottom: 18px }
+  h1 { font: 500 clamp(36px,4.2vw,60px)/1.05 var(--serif); letter-spacing: -.052em; margin: 0; text-wrap: balance }
+  .sub,.count,.paper-meta,.preview-note { font-size: 13px; color: var(--muted) }
+  .viewtoggle { display: flex; border-bottom: 1px solid var(--line); gap: clamp(14px,2.5vw,32px) }
+  .vt { border: 0; border-bottom: 3px solid transparent; padding: 6px 1px 10px; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px }
+  .vt[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent) }
+  .searchrow { margin-top: 16px; gap: 9px }
+  .searchbox { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; padding: 0 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel) }
+  .searchbox input { width: 100%; min-width: 0; background: transparent; color: var(--ink); border: 0; padding: 10px 2px; font-size: 14px }
+  .magnify { width: 13px; height: 13px; border: 1.7px solid var(--muted); border-radius: 50%; position: relative; flex: none }
+  .magnify::after { content: ""; position: absolute; height: 1.7px; width: 6px; background: var(--muted); transform: rotate(45deg); right: -5px; bottom: -2px }
+  select,.filtersToggle { min-height: 42px }
+  #filtersBody { padding: 14px 0 0 }
+  .filter-group { display: flex; align-items: baseline; gap: 12px; margin-top: 8px }
+  .filter-group b { min-width: 55px }
+  .row,.badges,.detailrow,.tagset,.relset,.reading-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
+  .chip,.b { font-size: 12px; border-radius: 4px; line-height: 1.3; padding: 3px 7px }
+  .chip { padding: 5px 8px; border: 1px solid var(--line); background: var(--panel) }
+  .chip.on,.rel.on,.tagbtn.on { background: var(--accent-bg); color: var(--accent); border-color: #8cae9e }
+  .b { font-weight: 650; color: var(--broad); background: var(--broad-bg) }
+  .hi { color: var(--hi); background: var(--hi-bg) } .med { color: var(--med); background: var(--med-bg) }
+  .low { color: var(--low); background: var(--low-bg) } .hci { color: var(--hci); background: var(--hci-bg) }
+  .results-bar { min-height: 56px; justify-content: space-between; flex-wrap: wrap; gap: 6px }
+  .count { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+  .mini2,.text-action { background: transparent; border: 0; padding: 4px 0; font-size: 13px; color: var(--accent); text-decoration: underline; text-underline-offset: .2em }
+  .card { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: clamp(16px,2vw,25px); margin-bottom: 12px; overflow-wrap: anywhere }
+  .paper-top { justify-content: space-between } .paper-top .check { flex-shrink: 0 }
+  .check { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; cursor: pointer }
+  input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px }
+  .card h3 { font: 550 clamp(21px,2.1vw,29px)/1.19 var(--serif); letter-spacing: -.03em; margin: 10px 0 5px }
+  .card h3 a { color: var(--ink); text-decoration: none } .card h3 a:hover { text-decoration: underline }
+  .paper-meta { margin: 0 0 8px }
+  .card .paper-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; color: #354940; line-height: 1.55; max-width: 90ch; margin: 8px 0 }
+  .actions { flex-wrap: wrap; gap: 14px; margin-top: 12px }
+  .actions details { width: 100% }
+  .manage { margin-top: 14px; border-top: 1px solid #e2e6dc; padding-top: 9px }
+  .manage summary { color: var(--muted); font-size: 12px; width: fit-content }
+  .tagset,.relset { margin-top: 8px }
+  .rl,.ovr { color: var(--muted); font-size: 12px } .ovr { font-style: italic }
+  .tagbtn,.tagadd,.rel { font-size: 12px; padding: 4px 8px }
+  .notrel { color: var(--danger) } .starbtn.on { color: #76591c; background: #f6eecf }
+  .empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; text-align: center; padding: 40px 16px }
+  .tablewrap { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }
+  .matrix { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px }
+  .matrix th,.matrix td { padding: 12px; text-align: left; vertical-align: top; border: 0; border-bottom: 1px solid var(--line); border-radius: 0 }
+  .matrix th { background: #e9ede3; position: sticky; top: 0; z-index: 1; font-size: 12px }
+  .matrix .tt,.matrix .cellwrap { min-width: 160px; max-width: 270px }
+  .compare td { min-width: 180px; max-width: 300px; overflow-wrap: anywhere }
+  .compare .study { position: sticky; left: 0; background: var(--panel); min-width: 200px; width: 225px; border-right: 1px solid var(--line) }
+  .compare thead .study { z-index: 2; background: #e9ede3 }
+  .study button { font: 600 16px/1.32 var(--serif); text-align: left; background: none; border: none; padding: 0; color: var(--accent) }
+  .study small { display: block; margin-top: 4px; color: var(--muted) }
+  .missing { color: var(--muted); font-style: italic }
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(760px,94vw); max-height: 88vh; box-shadow: 0 16px 80px #122f2c38 }
+  dialog::backdrop { background: #142a2580 }
+  .reader-bar { position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line); justify-content: space-between; padding: 12px 24px }
+  #readerContent { padding: 20px clamp(18px,4vw,40px) 32px; overflow-wrap: anywhere }
+  #readerContent h2 { font: 500 clamp(25px,3vw,36px)/1.16 var(--serif); letter-spacing: -.035em; margin: 0 0 8px }
+  #readerContent h3 { font-family: var(--serif); margin: 22px 0 5px }
+  .reading-links { gap: 14px; margin: 14px 0 } .reading-links a { font-size: 14px }
+  .evidence { display: grid; grid-template-columns: minmax(95px,125px) 1fr; border-top: 1px solid var(--line) }
+  .evidence dt,.evidence dd { padding: 10px 0; margin: 0; border-bottom: 1px solid var(--line) }
+  .abstract { line-height: 1.65; white-space: pre-line }
+  .btn.primary { color: white; background: var(--accent) }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; border-radius: 6px; padding: 8px 15px; z-index: 80; opacity: 0; pointer-events: none }
+  .toast.show { opacity: 1 }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @media (max-width: 760px) {
+    .workspace { display: block; padding-top: 15px } .shelves { border: 0; padding: 0; margin: 0 0 20px }
+    .shelves h2 { display: none } #shelfNav { display: flex; flex-wrap: wrap; gap: 4px }
+    .shelf { width: auto; padding: 6px 9px; font-size: 12px; gap: 5px; margin: 0 }
+    .shelf[aria-current="page"] { box-shadow: none }
+    .heading { gap: 6px } .header-actions { gap: 6px }
+    .compare .study { min-width: 135px; max-width: 160px }
   }
+  @media (max-width: 540px) {
+    .masthead-inner { min-height: 0; padding-block: 12px; flex-wrap: wrap; gap: 9px }
+    .brand { font-size: 19px } .bookmark { width: 28px } .header-actions { margin-left: auto }
+    .hb,.tools-menu summary { font-size: 12px; padding: 6px 8px }
+    .searchrow { flex-wrap: wrap } .searchbox { flex-basis: 100% } .filtersToggle,select { min-height: 36px }
+    .results-bar { padding-block: 9px } .count { gap: 7px }
+    .viewtoggle { gap: 15px } .vt { font-size: 13px }
+  }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none } }
   .modalbg{position:fixed;inset:0;background:rgba(20,24,32,.45);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
   .modalbg.on{display:flex}
   .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:640px;width:100%;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
@@ -156,50 +173,57 @@
 </style>
 </head>
 <body>
-<header>
-  <div class="hdrRow">
-    <div class="hdrLeft">
-      <div class="title">GenAI Literature Dashboard</div>
-      <div class="sub" id="subline">Loading your library&hellip;</div>
-      <div class="statline" id="statline"></div>
-    </div>
-    <div class="hdrBtns">
-      <button class="hb primary" id="litrev" onclick="openReview()">&#9782; Lit review</button>
-      <button class="hb primary" id="weekrev" onclick="openWeekReview()">&#9200; This week</button>
-      <button class="hb" id="addpaper" onclick="addPaper()">&#43; Add</button>
-      <button class="hb" id="ingest" onclick="openIngest()">&#9993; Ingest</button>
-      <button class="hb" id="rescore" onclick="rescoreAll()">&#8635; Re-score</button>
-      <button class="hb" id="zotero" onclick="exportZotero()">&#8595; Zotero</button>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand"><span class="bookmark" aria-hidden="true"><i></i><i></i><i></i></span>GenAI Literature Monitor</div>
+    <div class="header-actions">
+      <button class="hb primary" id="addpaper" onclick="addPaper()">+ Add paper</button>
+      <details class="tools-menu"><summary>Library tools</summary>
+        <div class="menu-panel" onclick="if(event.target.closest('button')) this.parentElement.open=false">
+          <button id="litrev" onclick="openReview()">Generate literature review</button>
+          <button id="weekrev" onclick="openWeekReview()">Generate weekly review</button>
+          <button id="ingest" onclick="openIngest()">Import from email</button>
+          <button id="zotero" onclick="exportZotero()">Export for Zotero</button>
+          <button id="rescore" onclick="rescoreAll()">Re-score library</button>
+        </div>
+      </details>
     </div>
   </div>
 </header>
-
-<div class="wrap">
-  <div class="controls" id="controls" style="display:none">
-    <div class="row">
-      <input type="text" id="q" placeholder="Search title, author, abstract, venue, findings&hellip;">
-      <select id="sort">
-        <option value="score">Sort: Relevance score</option>
-        <option value="date">Sort: Date added</option>
-        <option value="year">Sort: Year</option>
-        <option value="cites">Sort: Citations</option>
-      </select>
-      <div class="viewtoggle">
-        <button class="vt on" id="vtCards" onclick="setView('cards')">Cards</button>
-        <button class="vt" id="vtTable" onclick="setView('table')">Table</button>
+<div class="wrap workspace">
+  <aside class="shelves" aria-label="Paper collections">
+    <h2>Library</h2>
+    <nav id="shelfNav" aria-label="Browse library"></nav>
+  </aside>
+  <main id="main">
+    <div class="heading"><h1 id="pageTitle">New this week</h1><span class="sub" id="subline" role="status">Loading papers…</span></div>
+    <div class="controls" id="controls" style="display:none">
+      <div class="viewtoggle" role="group" aria-label="Display papers">
+        <button class="vt" data-view="cards" aria-pressed="true" onclick="setView('cards')">Reading list</button>
+        <button class="vt" data-view="evidence" aria-pressed="false" onclick="setView('evidence')">Evidence matrix</button>
+        <button class="vt" data-view="table" aria-pressed="false" onclick="setView('table')">Full table</button>
+      </div>
+      <div class="searchrow">
+        <label class="searchbox"><span class="magnify" aria-hidden="true"></span><input type="text" id="q" aria-label="Search papers" placeholder="Search papers, authors, or findings"></label>
+        <button class="filtersToggle" id="filtersToggle" aria-controls="filtersBody" aria-expanded="false" onclick="toggleFilters()">Filters</button>
+        <select id="sort" aria-label="Sort papers">
+          <option value="score">Relevance</option><option value="date">Date added</option><option value="year">Year published</option><option value="cites">Citations</option>
+        </select>
+      </div>
+      <div id="filtersBody" hidden>
+        <div class="filter-group"><b>Topic</b><div class="row" id="subjectChips"></div></div>
+        <div class="filter-group"><b>Filter by</b><div class="row" id="filterChips"></div></div>
       </div>
     </div>
-    <button class="filtersToggle" id="filtersToggle" onclick="toggleFilters()">Filters &#9662;</button>
-    <div id="filtersBody">
-      <div class="row" id="subjectChips" style="margin-top:10px"></div>
-      <div class="row" id="filterChips"></div>
-    </div>
-  </div>
-
-  <div class="count" id="count"></div>
-  <div id="list"></div>
+    <div class="results-bar"><div class="count" id="count" aria-live="polite"></div>
+      <button hidden class="btn exportcsv" id="exportCsv" onclick="exportMatrix()">Export CSV</button></div>
+    <div id="list"></div>
+  </main>
 </div>
-
+<dialog id="reader" aria-labelledby="readerTitle">
+  <div class="reader-bar"><span>Paper details</span><button autofocus class="btn" onclick="document.getElementById('reader').close()">Close</button></div>
+  <article id="readerContent"></article>
+</dialog>
 <div class="modalbg" id="ingestModal">
   <div class="modal">
     <h2>Ingest papers from an email</h2>
@@ -240,11 +264,11 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 var DATA = { papers: [], subjects: [] };
-var STATE = { q:"", subjects:new Set(), tags:new Set(), source:"", exemplarsOnly:false, weekOnly:true, todayOnly:false, readOnly:false, sort:"score", view:"cards", selected:new Set() };
+var STATE = { q:"", subjects:new Set(), tags:new Set(), source:"", shelf:"week", todayOnly:false, sort:"score", view:"cards", selected:new Set() };
 
 function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function inlineArg(value){
@@ -259,7 +283,14 @@ function externalLink(value){
   } catch (error) { return ""; }
 }
 function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show');},2400); }
-function daysSince(d){ if(!d) return null; var t=new Date(d).getTime(); if(isNaN(t)) return null; return Math.floor((Date.now()-t)/86400000); }
+function daysSince(date) {
+  if (!date) return null;
+  const parsed = Date.parse(date);
+  if (Number.isNaN(parsed)) return null;
+  const day = new Date(parsed).toISOString().slice(0,10);
+  const localDay = DATA.loadedDay || new Date().toLocaleDateString('en-CA');
+  return (Date.parse(localDay) - Date.parse(day)) / 86400000;
+}
 
 function openIngest(){ document.getElementById('ingResults').innerHTML=''; document.getElementById('ingestModal').classList.add('on'); document.getElementById('ingText').focus(); }
 function closeIngest(){ document.getElementById('ingestModal').classList.remove('on'); }
@@ -286,82 +317,122 @@ function runIngest(){
   }).dashIngestText(text, source);
 }
 
-function loadAbstracts_(){
-  google.script.run.withSuccessHandler(function(map){
-    if(!map) return;
-    (DATA.papers||[]).forEach(function(p){ if(map[p.paperId]!=null) p.abstract=map[p.paperId]; });
-  }).withFailureHandler(function(){}).dashGetAbstracts();
+function loadAbstracts_() {
+  const library = DATA;
+  library.abstractStatus = 'loading';
+  function finish(state) {
+    if (library !== DATA) return;
+    library.abstractStatus = state;
+    if (STATE.q) render();
+    const reader = document.getElementById('reader');
+    const paper = reader.open && library.papers.find(p => readerKey(p) === reader.dataset.key);
+    if (paper) fillReader(paper);
+  }
+  google.script.run.withSuccessHandler(function(map) {
+    if (library !== DATA) return;
+    library.papers.forEach(p => { if (map && map[p.paperId] != null) p.abstract = map[p.paperId]; });
+    finish('ready');
+  }).withFailureHandler(function(){ finish('failed'); }).dashGetAbstracts();
 }
 
 function load(){
   google.script.run.withSuccessHandler(function(res){
     DATA = res || {papers:[],subjects:[]};
+    DATA.loadedDay = new Date().toLocaleDateString('en-CA');
     loadAbstracts_();
     document.getElementById('controls').style.display='block';
     buildChips();
-    if(window.innerWidth <= 640){ var fb=document.getElementById('filtersBody'); fb.classList.add('collapsed'); }
+    const ids = new Set(DATA.papers.map(p => p.paperId));
+    for (const id of STATE.selected) if (!ids.has(id)) STATE.selected.delete(id);
     render();
   }).withFailureHandler(function(err){
     var _sl=document.getElementById('subline'); if(_sl){ _sl.style.display=''; _sl.textContent='Could not load data: '+err.message; }
   }).dashGetData();
 }
 
-function toggleFilters(){
-  var fb=document.getElementById('filtersBody');
-  fb.classList.toggle('collapsed');
-  document.getElementById('filtersToggle').innerHTML = fb.classList.contains('collapsed') ? 'Filters &#9662;' : 'Filters &#9652;';
-}
+const SHELVES = [
+  ['all', 'All papers'], ['week', 'New this week'], ['exemplars', 'Exemplars'],
+  ['read', 'Marked read'], ['selected', 'Selected papers']
+];
+const EVIDENCE = [
+  ['population', 'Population'], ['methods', 'Methods'], ['measures', 'Measures'], ['keyFindings', 'Key findings']
+];
 
-function setView(v){
-  STATE.view=v;
-  document.getElementById('vtCards').classList.toggle('on',v==='cards');
-  document.getElementById('vtTable').classList.toggle('on',v==='table');
+function inShelf(p, shelf) {
+  if (shelf === 'week') {
+    const age = daysSince(p.dateAdded);
+    return age !== null && age >= 0 && age < 7 && p.source !== 'Reading List';
+  }
+  if (shelf === 'exemplars') return !!p.exemplar;
+  if (shelf === 'read') return !!p.read;
+  if (shelf === 'selected') return STATE.selected.has(p.paperId);
+  return true;
+}
+function changeShelf(key) {
+  STATE.shelf = key;
+  resetFilters();
+}
+function resetFilters() {
+  STATE.q = ''; STATE.subjects.clear(); STATE.tags.clear(); STATE.source = ''; STATE.todayOnly = false;
+  document.getElementById('q').value = '';
+  buildChips();
   render();
 }
-
-function buildChips(){
-  var sc = document.getElementById('subjectChips'); sc.innerHTML='';
-  DATA.subjects.forEach(function(s){
-    var c=document.createElement('div'); c.className='chip'; c.textContent=s;
-    c.onclick=function(){ toggleSet(STATE.subjects,s); c.classList.toggle('on'); render(); };
-    sc.appendChild(c);
+function toggleFilters() {
+  const body = document.getElementById('filtersBody');
+  body.hidden = !body.hidden;
+  document.getElementById('filtersToggle').setAttribute('aria-expanded', String(!body.hidden));
+}
+function setView(view) {
+  STATE.view = view;
+  document.querySelectorAll('[data-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.view === view));
   });
-  var fc = document.getElementById('filterChips'); fc.innerHTML='';
-  [['HIGH','hi'],['MEDIUM','med'],['LOW','low'],['BROAD','broad']].forEach(function(p){
-    var c=document.createElement('div'); c.className='chip '+p[1]; c.textContent=p[0];
-    c.onclick=function(){ toggleSet(STATE.tags,p[0]); c.classList.toggle('on'); render(); };
-    fc.appendChild(c);
-  });
-  var star=document.createElement('div'); star.className='chip star'; star.innerHTML='&#9733; Exemplars';
-  star.onclick=function(){ STATE.exemplarsOnly=!STATE.exemplarsOnly; star.classList.toggle('on'); render(); };
-  fc.appendChild(star);
-  var wk=document.createElement('div'); wk.className=STATE.weekOnly?'chip on':'chip'; wk.textContent='New this week';
-  wk.onclick=function(){ STATE.weekOnly=!STATE.weekOnly; wk.classList.toggle('on'); render(); };
-  fc.appendChild(wk);
-  var td=document.createElement('div'); td.className='chip'; td.textContent='New today';
-  td.onclick=function(){ STATE.todayOnly=!STATE.todayOnly; td.classList.toggle('on'); render(); };
-  fc.appendChild(td);
-  var rd=document.createElement('div'); rd.className='chip'; rd.innerHTML='&#10003; Read';
-  rd.onclick=function(){ STATE.readOnly=!STATE.readOnly; rd.classList.toggle('on'); render(); };
-  fc.appendChild(rd);
+  render();
+}
+function buildChips() {
+  const topics = [...new Set([...(DATA.subjects || []), ...(DATA.allTags || [])])];
+  function chips(id, entries, set) {
+    const target = document.getElementById(id);
+    target.replaceChildren();
+    entries.forEach(([value, label]) => {
+      const button = document.createElement('button');
+      button.className = set.has(value) ? 'chip on' : 'chip';
+      button.textContent = label;
+      button.setAttribute('aria-pressed', String(set.has(value)));
+      button.onclick = () => {
+        toggleSet(set, value);
+        button.classList.toggle('on', set.has(value));
+        button.setAttribute('aria-pressed', String(set.has(value)));
+        render();
+      };
+      target.appendChild(button);
+    });
+  }
+  chips('subjectChips', topics.map(t => [t, t]), STATE.subjects);
+  chips('filterChips', [['HIGH','High'],['MEDIUM','Medium'],['LOW','Low'],['BROAD','Broad'],['HCI','HCI']], STATE.tags);
+  const today = document.createElement('button');
+  today.className = STATE.todayOnly ? 'chip on' : 'chip';
+  today.textContent = 'Added today';
+  today.setAttribute('aria-pressed', String(STATE.todayOnly));
+  today.onclick = () => { STATE.todayOnly = !STATE.todayOnly; today.setAttribute('aria-pressed', String(STATE.todayOnly)); today.classList.toggle('on', STATE.todayOnly); render(); };
+  document.getElementById('filterChips').appendChild(today);
 }
 function toggleSet(set,v){ if(set.has(v)) set.delete(v); else set.add(v); }
 
 document.getElementById('q').addEventListener('input',function(e){ STATE.q=e.target.value.toLowerCase().trim(); render(); });
-document.getElementById('sort').addEventListener('change',function(e){ STATE.sort=e.target.value; render(); });
+document.getElementById('sort').addEventListener('change',function(e){ STATE.sort=e.target.value; STATE.tableSort=null; render(); });
 
 function match(p){
   if(STATE.q){
-    var hay=(p.title+' '+p.authors+' '+(p.abstract||'')+' '+p.venue+' '+p.keyFindings+' '+p.methods+' '+p.population+' '+p.source+' '+(p.sourceLabel||'')+' '+(p.subjects||[]).join(' ')).toLowerCase();
+    var hay=(p.title+' '+p.authors+' '+(p.abstract||'')+' '+p.venue+' '+p.keyFindings+' '+p.methods+' '+(p.measures||'')+' '+p.population+' '+p.source+' '+(p.sourceLabel||'')+' '+(p.subjects||[]).join(' ')).toLowerCase();
     if(hay.indexOf(STATE.q)===-1) return false;
   }
-  if(STATE.subjects.size){ var ok=false; p.subjects.forEach(function(s){ if(STATE.subjects.has(s)) ok=true; }); if(!ok) return false; }
+  if(STATE.subjects.size){ var ok=false; (p.subjects||[]).forEach(function(s){ if(STATE.subjects.has(s)) ok=true; }); if(!ok) return false; }
   if(STATE.tags.size && !STATE.tags.has(p.tag)) return false;
   if(STATE.source && p.source!==STATE.source) return false;
-  if(STATE.exemplarsOnly && !p.exemplar) return false;
-  if(STATE.weekOnly){ var d=daysSince(p.dateAdded); if(d===null||d>7) return false; if(p.source==='Reading List') return false; }
-  if(STATE.todayOnly){ var d1=daysSince(p.dateAdded); if(d1===null||d1>1) return false; }
-  if(STATE.readOnly && !p.read) return false;
+  if(!inShelf(p, STATE.shelf)) return false;
+  if(STATE.todayOnly && daysSince(p.dateAdded) !== 0) return false;
   return true;
 }
 
@@ -378,44 +449,118 @@ function sortRows(rows){
 function showMore(){ STATE.limit=(STATE.limit||60)+60; render(); }
 
 function render(){
-  var rows=sortRows(DATA.papers.filter(match));
-  var _sig=STATE.q+'|'+Array.from(STATE.subjects).join()+'|'+Array.from(STATE.tags).join()+'|'+STATE.source+'|'+STATE.exemplarsOnly+'|'+STATE.weekOnly+'|'+STATE.todayOnly+'|'+STATE.readOnly+'|'+STATE.view;
-  if(_sig!==STATE._sig){ STATE._sig=_sig; STATE.limit=60; }
+  const rows = sortRows(DATA.papers.filter(match));
+  const signature = JSON.stringify([STATE.shelf, STATE.q, [...STATE.subjects], [...STATE.tags], STATE.todayOnly, STATE.view]);
+  if (signature !== STATE._sig) { STATE._sig = signature; STATE.limit = 60; }
   renderStats();
-  var cnt=rows.length+' of '+DATA.papers.length+' papers';
-  cnt+=' &middot; <span class="mini2" onclick="selectAllShown()">select all shown</span>';
-  if(STATE.selected.size) cnt+=' &middot; <span class="mini2" onclick="clearSel()">clear '+STATE.selected.size+' selected</span>';
-  document.getElementById('count').innerHTML=cnt;
-  var list=document.getElementById('list');
-  if(!rows.length){ list.innerHTML='<div class="empty">No papers match these filters.</div>'; return; }
-  if(STATE.view==='table') list.innerHTML=renderTable(rows);
-  else { var _lim=STATE.limit||60; var _html=rows.slice(0,_lim).map(card).join(''); if(rows.length>_lim){ _html+='<div style="text-align:center;margin:14px 0"><button class="btn" onclick="showMore()">Show more ('+(rows.length-_lim)+' more below)</button></div>'; } list.innerHTML=_html; }
+  updateSelUI();
+  const count = document.getElementById('count');
+  count.innerHTML = '<strong>'+rows.length+' '+(rows.length === 1 ? 'paper' : 'papers')+'</strong>';
+  if (rows.some(p => p.paperId && !STATE.selected.has(p.paperId))) count.innerHTML += '<button class="mini2" onclick="selectAllShown()">Select all results</button>';
+  if (STATE.selected.size) count.innerHTML += '<button class="mini2" onclick="clearSel()">Clear selection ('+STATE.selected.size+')</button>';
+  const filterCount = STATE.subjects.size + STATE.tags.size + Number(STATE.todayOnly);
+  document.getElementById('filtersToggle').textContent = filterCount ? 'Filters ('+filterCount+')' : 'Filters';
+  if (filterCount || STATE.q) count.innerHTML += '<button class="mini2" onclick="resetFilters()">Reset filters</button>';
+  const csv = document.getElementById('exportCsv');
+  csv.hidden = !rows.length || STATE.view !== 'evidence';
+  csv.textContent = 'Export '+rows.length+' to CSV';
+  let html;
+  if (!rows.length) {
+    const empty = STATE.shelf === 'selected' && !STATE.selected.size ? 'Select papers in the reading list or full table to compare them here.' : 'No papers match this view.';
+    html = '<div class="empty">'+empty+' <button class="text-action" onclick="changeShelf(\'all\')">Browse all papers</button></div>';
+  } else if (STATE.view === 'table') {
+    html = renderTable(rows);
+  } else {
+    const visible = rows.slice(0, STATE.limit);
+    html = STATE.view === 'evidence' ? renderEvidence(visible) : visible.map(card).join('');
+    if (visible.length < rows.length) html += '<button class="btn" onclick="showMore()">Show more papers ('+(rows.length-visible.length)+' remaining)</button>';
+  }
+  document.getElementById('list').innerHTML = html;
 }
-
 function renderStats(){
-  var p=DATA.papers;
-  var hi=p.filter(function(x){return x.tag==='HIGH';}).length;
-  var wk=p.filter(function(x){var d=daysSince(x.dateAdded);return d!==null&&d<=7&&x.source!=='Reading List';}).length;
-  var ex=p.filter(function(x){return x.exemplar;}).length;
-  var stats=[['papers',p.length],['new this week',wk],['high',hi],['exemplars',ex]];
-  var _st=document.getElementById('statline'); if(_st){ _st.innerHTML=''; _st.style.display='none'; }
-  var _sl=document.getElementById('subline'); if(_sl){ _sl.style.display=''; _sl.textContent='Updated '+new Date(DATA.generated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+  const nav = document.getElementById('shelfNav');
+  const active = document.activeElement === nav || nav.contains(document.activeElement) ? document.activeElement.dataset.shelf : '';
+  nav.innerHTML = SHELVES.map(([key, label]) => {
+    const n = key === 'selected' ? STATE.selected.size : DATA.papers.filter(p => inShelf(p, key)).length;
+    return '<button class="shelf" data-shelf="'+key+'" '+(key===STATE.shelf?'aria-current="page"':'')+' onclick="changeShelf(\''+key+'\')">'+label+' <span>'+n+'</span></button>';
+  }).join('');
+  if (active) nav.querySelector('[data-shelf="'+active+'"]').focus();
+  document.getElementById('pageTitle').textContent = SHELVES.find(([key]) => key === STATE.shelf)[1];
+  const date = new Date(DATA.generated);
+  document.getElementById('subline').textContent = Number.isNaN(date.getTime()) ? '' : 'Library loaded '+date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 }
-
-function toggleSel(id,on){ if(on) STATE.selected.add(id); else STATE.selected.delete(id); updateSelUI(); }
+function toggleSel(id,on) {
+  const oldFocus = document.activeElement;
+  if(on) STATE.selected.add(id); else STATE.selected.delete(id);
+  render();
+  if(oldFocus && oldFocus.matches('.selbox')) {
+    const replacement = [...document.querySelectorAll('#list .selbox')].find(box => box.dataset.id === id);
+    (replacement || document.querySelector('.shelf[aria-current]')).focus({preventScroll:true});
+  }
+}
 function updateSelUI(){
-  var n=STATE.selected.size;
-  document.getElementById('litrev').innerHTML = n ? '&#9782; Lit review ('+n+')' : '&#9782; Lit review';
-  var _z=document.getElementById('zotero'); if(_z) _z.innerHTML = n ? '&#8595; Zotero ('+n+')' : '&#8595; Zotero';
+  const suffix = STATE.selected.size ? ' ('+STATE.selected.size+')' : '';
+  document.getElementById('litrev').textContent = 'Generate literature review'+suffix;
+  document.getElementById('zotero').textContent = 'Export for Zotero'+suffix;
 }
-function selectAllShown(){ sortRows(DATA.papers.filter(match)).forEach(function(p){ STATE.selected.add(p.paperId); }); updateSelUI(); render(); }
-function clearSel(){ STATE.selected.clear(); updateSelUI(); render(); }
+function selectAllShown(){ DATA.papers.filter(match).forEach(p => { if(p.paperId) STATE.selected.add(p.paperId); }); render(); }
+function clearSel(){ STATE.selected.clear(); render(); }
+
+function readerKey(p) { return p.paperId ? 'id:'+p.paperId : 'row:'+p.row; }
+function recordLink(p) {
+  return externalLink(p.doi) || (/^10\.\d{4,9}\/\S+$/.test(p.doi || '') ? externalLink('https://doi.org/'+p.doi) : '');
+}
+function paperLink(url, label) {
+  return url ? '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>' : '';
+}
+function metadata(p) {
+  return [p.authors, p.venue, fmtPub(p)].filter(Boolean).map(esc).join(' · ');
+}
+function evidenceText(p, key) {
+  return String(p[key] ?? '').trim() ? esc(p[key]) : '<span class="missing">Not extracted</span>';
+}
+function fillReader(p) {
+  const doi = recordLink(p), pdf = externalLink(p.oaPdf);
+  const sheet = externalLink(DATA.sheetBase);
+  const links = [paperLink(doi,'Article ↗'),paperLink(pdf, 'PDF ↗'),
+    paperLink(sheet && Number(p.row)>0 ? sheet+'&range=D'+Number(p.row) : '', 'Edit in sheet ↗')].filter(Boolean).join(' ');
+  document.getElementById('readerContent').innerHTML = '<h2 id="readerTitle">'+esc(p.title)+'</h2><p class="paper-meta">'+metadata(p)+'</p><div class="reading-links">'+links+'</div><h3>Abstract</h3><p class="abstract">'+esc(p.abstract || (DATA.abstractStatus === 'loading' ? 'Loading abstract…' : DATA.abstractStatus === 'failed' ? 'Abstract could not be loaded.' : 'No abstract available.'))+'</p><h3>Evidence from the literature table</h3><dl class="evidence">'+EVIDENCE.map(([key,label]) => '<dt>'+label+'</dt><dd>'+evidenceText(p,key)+'</dd>').join('')+'</dl>';
+}
+function openReader(key) {
+  const p = DATA.papers.find(paper => readerKey(paper) === key);
+  if (!p) return;
+  const reader = document.getElementById('reader');
+  reader.dataset.key = key; fillReader(p); reader.showModal(); reader.scrollTop = 0;
+}
+function renderEvidence(rows) {
+  const columns = EVIDENCE.map(([,label]) => '<th scope="col">'+label+'</th>').join('');
+  const body = rows.map(p => '<tr><td class="study"><button onclick="openReader('+inlineArg(readerKey(p))+')">'+esc(p.title)+'</button><small>'+esc(fmtPub(p))+'</small></td>'+EVIDENCE.map(([key]) => '<td>'+evidenceText(p,key)+'</td>').join('')+'</tr>').join('');
+  return '<div class="tablewrap" role="region" aria-label="Scrollable evidence matrix" tabindex="0"><table class="matrix compare" aria-label="Study evidence"><thead><tr><th class="study" scope="col">Study</th>'+columns+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+}
+function matrixCSV(rows) {
+  const quote = value => {
+    let s = String(value ?? '');
+    if (/^\s*[=+@-]|^[\t\r\n]/.test(s)) s = "'"+s;
+    return '"'+s.replace(/"/g,'""')+'"';
+  };
+  const header = ['Study','Authors','Year','Venue',...EVIDENCE.map(([,label]) => label),'Article','PDF'];
+  const data = rows.map(p => [p.title,p.authors,p.year,p.venue,...EVIDENCE.map(([key]) => p[key]),recordLink(p),externalLink(p.oaPdf)]);
+  return [header,...data].map(row => row.map(quote).join(',')).join('\r\n')+'\r\n';
+}
+function exportMatrix() {
+  const rows = sortRows(DATA.papers.filter(match));
+  if (!rows.length) return;
+  const url = URL.createObjectURL(new Blob(['\ufeff',matrixCSV(rows)],{type:'text/csv;charset=utf-8'}));
+  const a = document.createElement('a'); a.href=url; a.download='evidence-matrix-'+rows.length+'.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function toggleRead(id,on){
   var p=DATA.papers.filter(function(x){return x.paperId===id;})[0];
   google.script.run.withSuccessHandler(function(r){
-    if(r&&r.ok){ if(p) p.read=on; toast(on?'Marked as read':'Marked as unread'); if(STATE.readOnly) render(); }
+    if(r&&r.ok){ if(p) p.read=on; toast(on?'Marked as read':'Marked as unread'); }
     else toast((r&&r.error)||'Could not update read status');
-  }).withFailureHandler(function(e){ toast('Error: '+e.message); }).dashToggleRead(id,on);
+    render();
+  }).withFailureHandler(function(e){ toast('Error: '+e.message); render(); }).dashToggleRead(id,on);
 }
 var _MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fmtPub(p){
@@ -456,7 +601,7 @@ function exportZotero(){
 function thSort(key,label){ var ind=''; if(STATE.tableSort&&STATE.tableSort.key===key){ ind=STATE.tableSort.dir==='asc'?' \u25B2':' \u25BC'; } return '<th class="sortth" onclick="sortTable(\''+key+'\')" style="cursor:pointer;white-space:nowrap;user-select:none">'+label+ind+'</th>'; }
 function sortTable(key){ if(!STATE.tableSort||STATE.tableSort.key!==key){ STATE.tableSort={key:key,dir:(key==='score'||key==='pub'||key==='read')?'desc':'asc'}; } else { STATE.tableSort.dir=STATE.tableSort.dir==='asc'?'desc':'asc'; } render(); }
 function renderTable(rows){
-  if(STATE.tableSort){ var _k=STATE.tableSort.key,_dir=STATE.tableSort.dir==='desc'?-1:1; var _acc={read:function(p){return p.read?1:0;},score:function(p){return p.score||0;},title:function(p){return (p.title||'').toLowerCase();},authors:function(p){return (p.authors||'').toLowerCase();},venue:function(p){return (p.venue||'').toLowerCase();},pub:function(p){return String(p.publicationDate||p.year||'');},population:function(p){return (p.population||'').toLowerCase();},methods:function(p){return (p.methods||'').toLowerCase();},measures:function(p){return (p.measures||'').toLowerCase();},keyFindings:function(p){return (p.keyFindings||'').toLowerCase();},source:function(p){return (p.sourceLabel||p.source||'').toLowerCase();}}[_k]; if(_acc){ rows=rows.slice().sort(function(a,b){ var x=_acc(a),y=_acc(b); if(x<y)return -1*_dir; if(x>y)return 1*_dir; return 0; }); } }
+  if(STATE.tableSort){ var _k=STATE.tableSort.key,_dir=STATE.tableSort.dir==='desc'?-1:1; var _acc={read:function(p){return p.read?1:0;},score:function(p){return p.score||0;},title:function(p){return (p.title||'').toLowerCase();},authors:function(p){return (p.authors||'').toLowerCase();},venue:function(p){return (p.venue||'').toLowerCase();},pub:function(p){return String(p.pubDate||p.year||'');},population:function(p){return (p.population||'').toLowerCase();},methods:function(p){return (p.methods||'').toLowerCase();},measures:function(p){return (p.measures||'').toLowerCase();},keyFindings:function(p){return (p.keyFindings||'').toLowerCase();},source:function(p){return (p.sourceLabel||p.source||'').toLowerCase();}}[_k]; if(_acc){ rows=rows.slice().sort(function(a,b){ var x=_acc(a),y=_acc(b); if(x<y)return -1*_dir; if(x>y)return 1*_dir; return 0; }); } }
   var head='<tr><th></th>'+thSort('read','Read')+thSort('score','Relevance')+thSort('title','Title')+thSort('authors','Authors')+thSort('venue','Journal')+thSort('pub','Published')+thSort('population','Population &amp; N')+thSort('methods','Methods')+thSort('measures','Measures')+thSort('keyFindings','Key findings')+thSort('source','Source')+'<th>Edit</th></tr>';
   var CO='<div style="max-height:7.4em;overflow-y:auto;line-height:1.45">', CC='</div>';
   var body=rows.map(function(p){
@@ -465,7 +610,7 @@ function renderTable(rows){
     var id=inlineArg(p.paperId);
     var chk=STATE.selected.has(p.paperId)?' checked':'';
     return '<tr>'+
-      '<td style="vertical-align:top"><input type="checkbox" class="selbox"'+chk+' title="Select for review / Zotero export" onchange="toggleSel('+id+',this.checked)"></td>'+
+      '<td style="vertical-align:top"><input type="checkbox" class="selbox" data-id="'+esc(p.paperId)+'"'+(p.paperId?'':' disabled')+chk+' title="Select for review / Zotero export" onchange="toggleSel('+id+',this.checked)"></td>'+
       '<td style="vertical-align:top"><input type="checkbox" style="width:16px;height:16px;cursor:pointer;accent-color:#1c7a43"'+(p.read?' checked':'')+' title="Mark as read" onchange="toggleRead('+id+',this.checked)"></td>'+
       '<td class="rel" style="vertical-align:top"><span class="b '+tagc+'">'+esc(p.tag||'—')+' &middot; '+esc(p.score)+'</span></td>'+
       '<td class="cellwrap tt" style="vertical-align:top">'+CO+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(p.title)+'</a>':esc(p.title))+CC+'</td>'+
@@ -489,54 +634,32 @@ function relBtn(p,band,label){
   return '<button class="rel '+cls+on+'" onclick="setRel(this,'+inlineArg(p.paperId)+',\''+band+'\')">'+label+'</button>';
 }
 
-function toggleDetails(btn){
-  var d=btn.parentNode.nextElementSibling;
-  d.classList.toggle('collapsed');
-  var hidden=d.classList.contains('collapsed');
-  btn.innerHTML=hidden?'Show details &#9662;':'Hide details &#9652;';
+function card(p) {
+  const id = inlineArg(p.paperId);
+  const key = inlineArg(readerKey(p));
+  const link = recordLink(p) || externalLink(p.oaPdf);
+  const band = {HIGH:'hi',MEDIUM:'med',LOW:'low',BROAD:'broad',HCI:'hci'}[p.tag] || 'broad';
+  const selected = STATE.selected.has(p.paperId) ? ' checked' : '';
+  const finding = String(p.keyFindings || '').trim();
+  const excerpt = finding && !/^(not reported|not specified|n\/a)\.?$/i.test(finding) ? finding : '';
+  const tags = (p.subjects || []).map(t => '<span class="b">'+esc(t)+'</span>').join('');
+  const manage = !p.paperId ? '' : '<details class="manage"><summary>Manage relevance and tags</summary>'+
+    '<div class="relset"><span class="rl">Relevance'+(p.overridden?' (manual)':'')+'</span>'+
+    ['HIGH','MEDIUM','LOW','BROAD'].map(tag => relBtn(p,tag,tag[0]+tag.slice(1).toLowerCase())).join('')+
+    '<button class="rel notrel" onclick="archive(this,'+id+')">Not relevant</button>'+
+    '<button aria-pressed="'+!!p.exemplar+'" class="rel starbtn'+(p.exemplar?' on':'')+'" title="Seed recommendations with this paper" onclick="toggleStar(this,'+id+')">'+(p.exemplar?'★ Exemplar':'☆ Exemplar')+'</button></div>'+
+    '<div class="tagset"><span class="rl">Tags'+(p.tagsManual?' (manual)':'')+'</span>'+(DATA.allTags||[]).map(t=>tagBtn(p,t)).join('')+
+    '<button class="tagadd" onclick="addTag(this,'+id+')">+ Tag</button></div></details>';
+  return '<article class="card"><div class="paper-top"><div class="badges"><span class="b '+band+'">'+esc(p.tag || 'Unrated')+(p.score != null?' · '+esc(p.score):'')+'</span>'+tags+'</div>'+
+    (p.paperId?'<label class="check"><input type="checkbox" class="selbox" data-id="'+esc(p.paperId)+'"'+selected+' onchange="toggleSel('+id+',this.checked)"> Select</label>':'')+
+    '</div><h3>'+(link ? paperLink(link,esc(p.title)) : esc(p.title))+'</h3>'+
+    '<p class="paper-meta">'+metadata(p)+'</p>'+
+    (excerpt ? '<p class="snippet">'+esc(excerpt)+'</p>' : '')+
+    '<div class="actions"><button class="btn" onclick="openReader('+key+')">Read details</button>'+
+    paperLink(externalLink(p.oaPdf),'PDF ↗')+
+    (p.paperId?'<label class="check"><input type="checkbox"'+(p.read?' checked':'')+' onchange="toggleRead('+id+',this.checked)"> Mark as read</label>':'')+
+    '</div>'+manage+'</article>';
 }
-
-function card(p){
-  var id = inlineArg(p.paperId);
-  var tagc = p.tag==='HIGH'?'hi':(p.tag==='MEDIUM'?'med':(p.tag==='LOW'?'low':(p.tag==='HCI'?'hci':'broad')));
-  var link = externalLink(p.doi) || externalLink(p.oaPdf);
-  var isNew = (function(){var d=daysSince(p.dateAdded);return d!==null&&d<=7;})();
-  var subj = p.subjects.map(function(s){return '<span class="b subj">'+esc(s)+'</span>';}).join('');
-  var chk=STATE.selected.has(p.paperId)?' checked':'';
-  var ext='';
-  if(p.population||p.methods||p.measures||p.keyFindings){
-    ext='<div class="ext">'+
-      (p.population?'<div><b>Population:</b> '+esc(p.population)+'</div>':'')+
-      (p.methods?'<div><b>Methods:</b> '+esc(p.methods)+'</div>':'')+
-      (p.measures?'<div><b>Measures:</b> '+esc(p.measures)+'</div>':'')+
-      (p.keyFindings?'<div><b>Key findings:</b> '+esc(p.keyFindings)+'</div>':'')+
-      '</div>';
-  }
-  return '<div class="card" data-id="'+esc(p.paperId)+'">'+
-    '<input type="checkbox" class="selbox"'+chk+' title="Select for review" onchange="toggleSel('+id+',this.checked)">'+
-    '<div class="badges">'+
-      '<span class="b '+tagc+'">'+esc(p.tag||'—')+' &middot; '+esc(p.score)+'</span>'+
-      (isNew?'<span class="b new">NEW</span>':'')+(p.read?'<span class="b" style="background:#e7f5ec;color:#1c7a43;border:1px solid #b7e0c6">READ</span>':'')+
-    '</div>'+
-    '<h3>'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(p.title)+'</a>':esc(p.title))+'</h3>'+(p.venue?'<div class="cardvenue" style="font-size:12.5px;color:#5a6472;margin:-2px 0 8px">'+esc(p.venue)+'</div>':'')+
-    '<div class="relset"><span class="rl">Relevance'+(p.overridden?' <span class="ovr">manual</span>':'')+':</span>'+
-      relBtn(p,'HIGH','High')+relBtn(p,'MEDIUM','Medium')+relBtn(p,'LOW','Low')+relBtn(p,'BROAD','Broad')+
-      '<button class="rel notrel" onclick="archive(this,'+id+')">Not relevant</button>'+
-      '<button class="rel starbtn'+(p.exemplar?' on':'')+'" title="'+(p.exemplar?'Exemplar — seeds future searches':'Mark as exemplar')+'" onclick="toggleStar(this,'+id+')">'+(p.exemplar?'★':'☆')+'</button>'+
-    '</div>'+
-    '<div class="tagset"><span class="rl">Tags'+(p.tagsManual?' <span class="ovr">manual</span>':'')+':</span>'+(DATA.allTags||[]).map(function(t){return tagBtn(p,t);}).join('')+'<button class="tagadd" onclick="addTag(this,'+inlineArg(p.paperId)+')" title="Add a new tag">+ tag</button></div>'+
-      '<div class="detailrow">'+
-      '<button class="details-toggle" onclick="toggleDetails(this)">Show details &#9662;</button>'+'<label style="font-size:12px;color:#555;display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:8px"><input type="checkbox"'+(p.read?' checked':'')+' style="cursor:pointer;accent-color:#1c7a43" onchange="toggleRead('+id+',this.checked)"> Read</label>'+
-      (link?'<a class="btn link openpaper" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Open paper ↗</a>':'')+(externalLink(DATA.sheetBase)&&Number(p.row)>0?'<a class="btn link editsheet" href="'+esc(externalLink(DATA.sheetBase))+'&amp;range=D'+Number(p.row)+'" target="_blank" rel="noopener noreferrer">&#9998; Edit in sheet</a>':'')+
-    '</div>'+
-    '<div class="details collapsed">'+
-      '<div class="meta">'+esc(p.authors||'Unknown authors')+' &middot; '+esc(p.venue||'Venue unknown')+' &middot; '+esc(fmtPub(p)||p.year||'?')+' &middot; '+esc(p.citations||0)+' citations</div>'+
-      '<div class="abstract">'+esc(p.abstract||'No abstract available.')+'</div>'+
-      ext+
-    '</div>'+
-  '</div>';
-}
-
 function tagBtn(p,tag){ var on=((p.subjects||[]).indexOf(tag)!==-1)?' on':''; return '<button class="tagbtn'+on+'" onclick="toggleTag(this,'+inlineArg(p.paperId)+','+inlineArg(tag)+')">'+esc(tag)+'</button>'; }
 function toggleTag(btn,id,tag){ var p=DATA.papers.filter(function(x){return x.paperId===id;})[0]; if(!p) return; var cur=(p.subjects||[]).slice(); var i=cur.indexOf(tag); if(i===-1){cur.push(tag);}else{cur.splice(i,1);} btn.disabled=true; google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ p.subjects=r.tags||cur; p.tagsManual=true; render(); } else { btn.disabled=false; toast((r&&r.error)||'Could not update tags'); } }).withFailureHandler(function(e){ btn.disabled=false; toast('Error: '+e.message); }).dashSetTags(id,cur); }
 function addTag(btn,id){ var t=prompt('New tag name:'); if(t===null) return; t=String(t).replace(/[,'"]/g,' ').replace(/\s+/g,' ').trim(); if(!t) return; var p=DATA.papers.filter(function(x){return x.paperId===id;})[0]; if(!p) return; var cur=(p.subjects||[]).slice(); var low=cur.map(function(x){return x.toLowerCase();}); if(low.indexOf(t.toLowerCase())===-1){cur.push(t);} google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ p.subjects=r.tags||cur; p.tagsManual=true; if((DATA.allTags||[]).map(function(x){return x.toLowerCase();}).indexOf(t.toLowerCase())===-1){DATA.allTags.push(t);} render(); } else { toast((r&&r.error)||'Could not add tag'); } }).withFailureHandler(function(e){ toast('Error: '+e.message); }).dashSetTags(id,cur); }
@@ -558,7 +681,7 @@ function toggleStar(btn,id){
     p.exemplar=r.exemplar; btn.disabled=false;
     btn.classList.toggle('on',p.exemplar); btn.innerHTML=p.exemplar?'★':'☆';
     btn.title=p.exemplar?'Exemplar — seeds future searches':'Mark as exemplar';
-    renderStats();
+    render();
     toast(p.exemplar?'Added to exemplars — will seed future searches':'Removed from exemplars');
   }).withFailureHandler(function(e){ btn.disabled=false; toast('Error: '+e.message); }).dashToggleExemplar(id,next);
 }
@@ -582,14 +705,14 @@ function addPaper(){
   q=String(q).trim(); if(!q){ return; }
   var b=document.getElementById('addpaper'); b.disabled=true; b.textContent='Adding…';
   google.script.run.withSuccessHandler(function(r){
-    b.disabled=false; b.innerHTML='&#43; Add';
+    b.disabled=false; b.textContent='+ Add paper';
     if(r&&r.ok){
       toast('Added: '+r.title.slice(0,60)+' · '+r.tag+' ('+r.score+')');
       load();
     } else {
       toast((r&&r.error)||'Could not add that paper');
     }
-  }).withFailureHandler(function(e){ b.disabled=false; b.innerHTML='&#43; Add'; toast('Error: '+e.message); }).dashAddPaper(q);
+  }).withFailureHandler(function(e){ b.disabled=false; b.textContent='+ Add paper'; toast('Error: '+e.message); }).dashAddPaper(q);
 }
 
 function rescoreAll(){
@@ -624,7 +747,7 @@ function openReview(){
 }
 function openWeekReview(){
   window._revMode='week';
-  var wk=DATA.papers.filter(function(p){var d=daysSince(p.dateAdded);return d!==null&&d<=7;});
+  var wk=DATA.papers.filter(function(p){var d=daysSince(p.dateAdded);return d!==null&&d>=0&&d<7;});
   var note;
   if(wk.length){ window._revIds=wk.map(function(p){return p.paperId;}); note=wk.length+' paper'+(wk.length===1?'':'s')+' added in the last 7 days will be summarized.'; }
   else { var recent=sortRows2byDate(DATA.papers.slice()).slice(0,15); window._revIds=recent.map(function(p){return p.paperId;}); note='No papers were added in the last 7 days — this will summarize your '+recent.length+' most recently added papers instead.'; }
